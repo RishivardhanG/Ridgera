@@ -112,13 +112,23 @@ Ridgera/
 
 ## 4. Current Implementation Status
 
-### Detection Module `[PLANNED]`
+### Detection Module `[CURRENT]`
 
-- **Approach:** Conventional OpenCV — skin-color segmentation (HSV/YCrCb), contour detection, convex hull, convexity defects.
-- **No AI models** during the initial phase (T1–T6).
-- Primary data type: `FingertipRegion` — contains center coordinates, bounding-box or radius, confidence score, and frame index.
-- Must handle 0–10 fingertips per frame.
-- Must not crash on edge-case frames (all-black, all-white, noise).
+- **Status:** Implemented and verified in Task T2.
+- **Approach:** Non-AI conventional OpenCV pipeline:
+  - `SkinSegmentor` (`src/ridgera/detection/skin_segmentor.py`): Multi-color space segmentation (HSV + YCrCb hybrid), Gaussian smoothing, and morphological open/close operations.
+  - `HandDetector` (`src/ridgera/detection/hand_detector.py`): External contour extraction filtered by `min_contour_area`, spatial centroid calculation, convex hull generation, convexity defect calculation, and palm center/radius estimation via Euclidean Distance Transform (Maximum Inscribed Circle).
+  - `FingertipLocator` (`src/ridgera/detection/fingertip_locator.py`): Radial distance thresholding ($> 1.15 \times R_{palm}$), convexity defect valley analysis, candidate peak clustering by `cluster_distance`, and macro-contour angle verification ($< 105^\circ$ or high radial extension).
+  - `FingertipDetector` (`src/ridgera/detection/__init__.py`): High-level detector coordinating all three stages, handling both single frames and video streams. Convenience entry point `detect_fingertips(frame, config, frame_index)`.
+- **Data Types (`src/ridgera/detection/types.py`):**
+  - `FingertipRegion`: `center: Tuple[int, int]`, `radius: int`, `bbox: Tuple[int, int, int, int]`, `confidence: float`, `frame_index: int`.
+  - `HandContour`: `contour`, `hull`, `hull_indices`, `defects`, `centroid`, `bbox`, `area`, `palm_center`, `palm_radius`.
+- **Performance:** Measured at ~4.4 ms per frame (~225 FPS) on 640x480 test resolution on Windows (Python 3.12).
+- **Edge-case safety:** Gracefully returns empty list `[]` without exceptions on black frames, white frames, random noise, grayscale frames, and 4-channel BGRA.
+- **Known limitations:**
+  - Highly sensitive to background colors that match human skin tones (e.g. warm wood, leather).
+  - Fails under severely underexposed / dark lighting conditions where V channel falls below threshold.
+  - Requires visible contrast between hand and background.
 
 ### Protection Module `[PLANNED]`
 

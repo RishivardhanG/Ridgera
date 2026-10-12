@@ -10,13 +10,35 @@ class DetectionConfig:
 
     # HSV lower and upper bounds for skin-color segmentation
     lower_hsv: Tuple[int, int, int] = (0, 30, 60)
-    upper_hsv: Tuple[int, int, int] = (20, 150, 255)
+    upper_hsv: Tuple[int, int, int] = (25, 200, 255)
 
-    # Minimum contour area to be considered a hand
+    # YCrCb lower and upper bounds for skin-color segmentation
+    lower_ycrcb: Tuple[int, int, int] = (0, 133, 77)
+    upper_ycrcb: Tuple[int, int, int] = (255, 173, 127)
+
+    # Color space segmentation strategy: "hsv", "ycrcb", or "hybrid"
+    color_space: str = "hybrid"
+
+    # Blur kernel size (odd integer >= 1)
+    blur_kernel_size: int = 5
+
+    # Morphological kernel size for noise reduction and hole closing
+    morph_kernel_size: int = 5
+
+    # Minimum contour area in pixels to be considered a hand
     min_contour_area: float = 5000.0
 
-    # Maximum fingertips to track per hand
+    # Maximum number of hands to detect per frame (1 or 2)
+    max_hands: int = 2
+
+    # Maximum fingertips to track per hand (typically 5)
     max_fingertips: int = 5
+
+    # Minimum convexity defect depth in pixels to consider as finger web space
+    min_defect_depth: float = 12.0
+
+    # Clustering distance threshold in pixels to merge nearby hull vertices
+    cluster_distance: float = 25.0
 
 
 @dataclass
@@ -40,4 +62,3 @@ class AppConfig:
     detection: DetectionConfig = field(default_factory=DetectionConfig)
     protection: ProtectionConfig = field(default_factory=ProtectionConfig)
     verbose: bool = False
-

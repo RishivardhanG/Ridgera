@@ -16,10 +16,9 @@
 
 ## 1. Running the Test Suite
 
-> `[UNVERIFIED]` — Environment not yet set up (T1 required).
+> `[VERIFIED]` — Verified with Python 3.12, pytest 9.1.1 on Windows.
 
 ```bash
-# Intended (not yet runnable):
 cd <repo-root>
 source .venv/bin/activate       # Linux / macOS
 .venv\Scripts\activate          # Windows
@@ -36,19 +35,28 @@ pytest tests/test_detection.py  # run a specific module
 ### 2.1 Detection Module (T2)
 
 **File:** `tests/test_detection.py`  
-**Status:** `[NOT STARTED]`
+**Status:** `[VERIFIED]` — 15 tests implemented and passing.
 
-Tests to implement:
+Tests implemented:
 
-| Test ID | Description | Input | Expected Output |
-|---------|------------|-------|----------------|
-| DT-001 | Skin segmentor on synthetic flesh-tone image | 100x100 HSV-matching solid color | Non-empty mask |
-| DT-002 | Skin segmentor on fully black image | 100x100 black frame | Empty mask (no crash) |
-| DT-003 | Skin segmentor on fully white image | 100x100 white frame | Empty or minimal mask (no crash) |
-| DT-004 | Fingertip locator with 0 fingers | Black frame | Empty list (not an error) |
-| DT-005 | Fingertip locator with synthetic 1-finger blob | Synthetic blob image | 1 FingertipRegion returned |
-| DT-006 | Fingertip locator with synthetic 5-finger blobs | Synthetic multi-blob image | 5 FingertipRegions returned |
-| DT-007 | FingertipRegion dataclass fields | Any valid detection result | All required fields present and correctly typed |
+| Test ID | Description | Input | Expected Output | Status |
+|---------|------------|-------|-----------------|--------|
+| DT-001 | Skin segmentor on synthetic flesh-tone image | 100x100 HSV-matching solid color | Non-empty mask | `[VERIFIED]` |
+| DT-002 | Skin segmentor on fully black image | 100x100 black frame | Empty mask (no crash) | `[VERIFIED]` |
+| DT-003 | Skin segmentor on fully white image | 100x100 white frame | Empty or minimal mask (no crash) | `[VERIFIED]` |
+| DT-004 | Fingertip locator with 0 fingers | Black frame | Empty list (not an error) | `[VERIFIED]` |
+| DT-005 | Fingertip locator with synthetic 1-finger blob | Synthetic blob image | 1 FingertipRegion returned | `[VERIFIED]` |
+| DT-006 | Fingertip locator with synthetic 5-finger blobs | Synthetic multi-blob image | 5 FingertipRegions returned | `[VERIFIED]` |
+| DT-007 | FingertipRegion dataclass fields | Any valid detection result | All required fields present and correctly typed | `[VERIFIED]` |
+| DT-008 | High-frequency random noise frame | 300x300 random noise | Empty list (no crash) | `[VERIFIED]` |
+| DT-009 | Invalid frame types (None, empty, 0-shape) | None / empty array | Empty list (no crash) | `[VERIFIED]` |
+| DT-010 | Grayscale and 4-channel BGRA frames | 2D / 4D uint8 array | Handled gracefully without crash | `[VERIFIED]` |
+| DT-011 | Multi-hand detection (2 hands) | Two distinct hand blobs | Detected across both hands | `[VERIFIED]` |
+| DT-012 | Streaming video sequence frame indices | Sequential frames | frame_index propagated | `[VERIFIED]` |
+| DT-013 | Per-frame detection latency benchmark | 640x480 frame (20 iterations) | Measured ~4.4 ms (~225 FPS) | `[VERIFIED]` |
+| DT-014 | Decoded MP4 video stream integration | 5-frame synthetic MP4 | 5 frames read and detected | `[VERIFIED]` |
+| DT-015 | 5 diverse lighting & skin tone conditions | Fair, olive, deep, wood bg, dark | Documented pass & failure modes | `[VERIFIED]` |
+
 
 ### 2.2 Protection Module (T3)
 

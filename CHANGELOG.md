@@ -28,6 +28,13 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 - `.github/workflows/ci.yml` — Multi-platform automated CI matrix workflow (T1)
 - `src/ridgera/` — Base Python package structure, configuration, data classes, and CLI entry point (T1)
 - `tests/` — Test directory with `conftest.py` fixtures and `test_smoke.py` suite (T1)
+- `src/ridgera/detection/skin_segmentor.py` — Skin-color segmentation using HSV and YCrCb color spaces with morphological filtering (T2)
+- `src/ridgera/detection/hand_detector.py` — Hand contour detection, convex hull, convexity defects, and distance-transform palm center estimation (T2)
+- `src/ridgera/detection/fingertip_locator.py` — Fingertip coordinate localization via radial distance, defect analysis, clustering, and macro-angle peak verification (T2)
+- `src/ridgera/detection/__init__.py` — Unified `FingertipDetector` class and `detect_fingertips` convenience function (T2)
+- `src/ridgera/detection/types.py` — `HandContour` data class alongside `FingertipRegion` (T2)
+- `tests/test_detection.py` — 15 unit and integration tests DT-001 through DT-015 for conventional OpenCV detection (T2)
+
 
 ### Fixed
 - `TODO.md` — T0 status corrected to `IN PROGRESS`; skill subtask T0.12b added (post-T0 validation)

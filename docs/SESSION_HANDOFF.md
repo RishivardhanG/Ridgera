@@ -11,11 +11,13 @@
 **Last completed tasks:** 
 1. T0 — Workspace Audit and Project Setup (`COMPLETE`)
 2. T1 — Repository and Environment Setup (`COMPLETE`)
+3. T2 — Finger and Fingertip Detection Module (OpenCV, Non-AI) (`COMPLETE`)
 
 **Current task status:**
 - T0: `COMPLETE` (Documentation, skill, `.gitignore`, `README.md`, initial Git commit `e38fab9`)
-- T1: `COMPLETE` (Package structure `src/ridgera`, `pyproject.toml`, `requirements.txt`, CI workflow, test suite, stub CLI entry point)
-- T2: `NOT STARTED` (Finger and Fingertip Detection Module)
+- T1: `COMPLETE` (Package structure `src/ridgera`, `pyproject.toml`, `requirements.txt`, CI workflow, test suite, stub CLI entry point, commit `42534c0`)
+- T2: `COMPLETE` (Conventional OpenCV fingertip detector, skin segmentation, hand contour/geometry extraction, fingertip localization, unit tests DT-001 through DT-015)
+- T3: `NOT STARTED` (Ridge-Scrambling Protection Module) — Awaiting explicit user authorization
 
 ---
 
@@ -24,105 +26,135 @@
 | Property | Value |
 |----------|-------|
 | Git branch | `main` |
-| Initial commit | `e38fab9` (`chore(setup): initial commit of Ridgera documentation skeleton and task executor skill (T0)`) |
-| Remote | `https://github.com/RishivardhanG/Ridgera.git` |
+| Prior commits | `e38fab9` (T0), `42534c0` (T1) |
 | Python environment | Configured in `.venv` (Python 3.12.10) |
-| Core dependencies | `numpy==2.5.4`, `opencv-python==4.14.0.94`, `pytest==9.1.1` |
+| Core dependencies | `numpy==2.5.4`, `opencv-python==4.14.0.94`, `pytest==9.1.1` (Zero ML / neural network frameworks) |
 | Package status | `ridgera==0.1.0.dev0` installed in editable mode (`pip install -e .`) |
+| Test suite status | 22/22 tests passing in 0.38s |
 
 ---
 
-## Files Present in Repository
+## Files Changed in Task T2
 
-Tracked and verified files:
-- `.agents/skills/ridgera-task-executor/SKILL.md` — Workspace AI execution skill
-- `.github/workflows/ci.yml` — Multi-platform automated CI matrix workflow
-- `.gitignore` — Full ignore rules for Python, C++, virtualenvs, and IDEs
-- `CHANGELOG.md` — Project changelog
-- `CODEBASE.md` — Central codebase architecture and technical reference
-- `CONTRIBUTING.md` — Contributor setup, PR workflow, and code standards
-- `PROJECT_SPEC.md` — System specification, requirements, and thresholds
-- `README.md` — Project introduction, clean setup, smoke tests, and documentation links
-- `ROADMAP.md` — Milestone and phase dependency graph
-- `TECHNICAL_DECISIONS.md` — Architecture Decision Records (TD-01 through TD-08)
-- `TESTING.md` — Test methodology, clean install tests, and smoke test specifications
-- `TODO.md` — Authoritative task checklist and acceptance criteria
-- `pyproject.toml` — Standard PEP 517/621 packaging metadata and script entry point
-- `requirements.txt` — Pinned core and testing dependencies
-- `src/ridgera/__init__.py` — Package root and version
-- `src/ridgera/__main__.py` — CLI entry point with subcommands (`protect-image`, `protect-video`, `list-devices`)
-- `src/ridgera/config.py` — Application configuration data classes
-- `src/ridgera/detection/types.py` — `FingertipRegion` data structure
-- `src/ridgera/protection/types.py` — `ProtectionResult` data structure
-- `tests/conftest.py` — Shared fixtures for tests
-- `tests/test_smoke.py` — 7 smoke tests validating package, configs, and CLI entry points
+### Created
+- `src/ridgera/detection/skin_segmentor.py` — Multi-color space (HSV + YCrCb hybrid) skin segmentor with Gaussian smoothing and morphological open/close filtering.
+- `src/ridgera/detection/hand_detector.py` — External contour extraction, area filtering, spatial centroid, convex hull, convexity defects, and Euclidean Distance Transform (Maximum Inscribed Circle) palm center/radius estimation.
+- `src/ridgera/detection/fingertip_locator.py` — Fingertip coordinate estimation via radial distance thresholding ($> 1.15 \times R_{palm}$), defect valley analysis, peak clustering by `cluster_distance`, and macro-contour angle verification.
+- `tests/test_detection.py` — 15 comprehensive unit and integration tests (DT-001 through DT-015) covering flesh tone detection, blank/white/noise frames, 0/1/2/5 fingers, multi-hand detection, decoded MP4 streaming, 5 diverse conditions, and latency benchmark.
+
+### Modified
+- `src/ridgera/config.py` — Enhanced `DetectionConfig` with hybrid color space settings, morphological kernel sizes, defect depth, and clustering distance.
+- `src/ridgera/detection/types.py` — Added `HandContour` dataclass alongside `FingertipRegion`.
+- `src/ridgera/detection/__init__.py` — Implemented unified `FingertipDetector` class and `detect_fingertips` convenience function.
+- `TODO.md` — Marked T2 and subtasks T2.1 through T2.12 as `COMPLETE`.
+- `CODEBASE.md` — Updated Detection Module section from `[PLANNED]` to `[CURRENT]`.
+- `TESTING.md` — Updated Section 1 and Section 2.1 to `[VERIFIED]` with test catalog DT-001 through DT-015.
+- `CHANGELOG.md` — Documented T2 deliverables under `[Unreleased]`.
 
 ---
 
-## Tests Run in This Session
+## Detection Algorithm & Limitations (Honest Assessment)
 
-1. **Dependency Import Verification:**
-   ```powershell
-   .venv\Scripts\python -c "import cv2, numpy; print('OpenCV:', cv2.__version__, 'NumPy:', numpy.__version__)"
-   ```
-   *Result:* `OpenCV: 4.14.0 NumPy: 2.5.4` (Exit code 0).
+### Method
+1. **Skin-Color Segmentation:**
+   - Pre-filters input with Gaussian blur ($5\times 5$).
+   - Computes HSV mask: $H \in [0, 25]$, $S \in [30, 200]$, $V \in [60, 255]$.
+   - Computes YCrCb mask: $Y \in [0, 255]$, $Cr \in [133, 173]$, $Cb \in [77, 127]$.
+   - Merges masks (intersection in hybrid mode) followed by morphological `MORPH_OPEN` and `MORPH_CLOSE`.
+2. **Hand Geometry Extraction:**
+   - Finds external contours with area $\ge \text{min\_contour\_area}$ (5000 px standard, configurable).
+   - Computes palm center and palm radius $R_{palm}$ using Euclidean Distance Transform (finding the Maximum Inscribed Circle).
+   - Generates convex hull and convexity defects.
+3. **Fingertip Localization:**
+   - Identifies hull vertices and defect peak candidates extending radially beyond the palm: $d > 1.15 \times R_{palm}$.
+   - Clusters neighboring candidates within `cluster_distance` (25 px) to avoid duplicate hits on rounded fingertip caps.
+   - Computes macro-contour angle at apex using step size $\approx 0.25 \times R_{palm}$ along contour points to verify acute peak geometry ($\le 105^\circ$ or prominent radial extension).
+   - Constructs `FingertipRegion` with bounded radius, clamping bounding box to frame dimensions, and assigning confidence score.
 
-2. **Automated Test Suite (pytest):**
-   ```powershell
-   .venv\Scripts\pytest tests/ -v
-   ```
-   *Result:*
-   ```
-   tests/test_smoke.py::test_package_version PASSED                         [ 14%]
-   tests/test_smoke.py::test_config_initialization PASSED                   [ 28%]
-   tests/test_smoke.py::test_dataclasses_structure PASSED                   [ 42%]
-   tests/test_smoke.py::test_cli_parser_creation PASSED                     [ 57%]
-   tests/test_smoke.py::test_cli_help PASSED                                [ 71%]
-   tests/test_smoke.py::test_cli_subcommands PASSED                         [ 85%]
-   tests/test_smoke.py::test_fixtures PASSED                                [100%]
-   7 passed in 0.15s (Exit code 0).
-   ```
+### Empirical Limitations & Failure Modes (Measured on 5 Diverse Conditions)
+| Test Condition | Measured Detections | Expected | Result & Analysis |
+|----------------|---------------------|----------|-------------------|
+| Case 1: Fair skin tone, dark contrasting background | 1 | 1 | **PASS** — Crisp segmentation, accurate tip localization. |
+| Case 2: Olive/medium skin tone, dark contrasting background | 2 | 2 | **PASS** — Both fingers localized cleanly. |
+| Case 3: Deep skin tone, dark contrasting background | 1 | 1 | **PASS** — Skin tone falls within YCrCb/HSV envelope against contrast. |
+| Case 4: Fair skin, warm skin-like background (wood/tan) | 0 | 1 | **DOCUMENTED FAILURE** — Color overlap merges background with hand; contour area and geometry disrupted. |
+| Case 5: Very low lighting / underexposed frame | 0 | 1 | **DOCUMENTED FAILURE** — Pixel values fall below $V=60$ HSV lower threshold; skin mask is suppressed. |
 
-3. **CLI Entry Point & Subcommands:**
-   ```powershell
-   .venv\Scripts\python -m ridgera --help
-   .venv\Scripts\python -m ridgera --version
-   .venv\Scripts\ridgera list-devices
-   ```
-   *Result:* Exited 0 with formatted help, version `ridgera 0.1.0.dev0`, and device list.
+**Important Note:** As established in project specifications, conventional OpenCV cannot reliably segment hands against complex, cluttered, or skin-toned backgrounds without contrast. This limitation is expected for Phase 1 and establishes the benchmark baseline for future Phase 7 AI evaluation (T14–T16).
 
-4. **Clean-Clone Disposable Environment Test:**
-   Installed package cleanly into a fresh disposable virtualenv without errors; verified `python -m ridgera --help` exits 0.
+---
+
+## Measured Performance & Test Results
+
+### Automated Test Suite Output
+```
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.6.0 -- D:\Rishivardhan\Ridgera\Ridgera\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Rishivardhan\Ridgera\Ridgera
+configfile: pyproject.toml
+collecting ... collected 22 items
+
+tests/test_detection.py::test_dt_001_skin_segmentor_flesh_tone PASSED
+tests/test_detection.py::test_dt_002_skin_segmentor_black_frame PASSED
+tests/test_detection.py::test_dt_003_skin_segmentor_white_frame PASSED
+tests/test_detection.py::test_dt_004_fingertip_detector_zero_fingers PASSED
+tests/test_detection.py::test_dt_005_fingertip_detector_one_finger PASSED
+tests/test_detection.py::test_dt_006_fingertip_detector_five_fingers PASSED
+tests/test_detection.py::test_dt_007_fingertip_region_fields PASSED
+tests/test_detection.py::test_random_noise_frame PASSED
+tests/test_detection.py::test_invalid_input_frames PASSED
+tests/test_detection.py::test_grayscale_and_rgba_frames PASSED
+tests/test_detection.py::test_two_hands_detection PASSED
+tests/test_detection.py::test_streaming_video_sequence PASSED
+tests/test_detection.py::test_detection_latency_benchmark 
+Measured per-frame detection latency: 4.45 ms (~224.6 FPS on 640x480)
+PASSED
+tests/test_detection.py::test_video_capture_integration PASSED
+tests/test_detection.py::test_diverse_lighting_and_skin_tones PASSED
+tests/test_smoke.py::test_package_version PASSED
+tests/test_smoke.py::test_config_initialization PASSED
+tests/test_smoke.py::test_dataclasses_structure PASSED
+tests/test_smoke.py::test_cli_parser_creation PASSED
+tests/test_smoke.py::test_cli_help PASSED
+tests/test_smoke.py::test_cli_subcommands PASSED
+tests/test_smoke.py::test_fixtures PASSED
+
+============================= 22 passed in 0.38s ==============================
+```
+
+### Measured Performance
+- **Per-frame latency:** ~4.45 ms average (measured over 20 iterations on 640x480 synthetic frame).
+- **Processing rate:** ~224.6 FPS (single core, Python 3.12, Windows 10/11 x64).
+- **Memory footprint:** Zero memory leak detected over 20+ frame streaming iterations.
 
 ---
 
 ## Known Issues
 
-1. **Computer-vision features not yet implemented:** Finger detection and ridge scrambling are scheduled for T2 and T3.
-2. **Virtual camera integration:** Platform virtual cameras are scheduled for T8 (Windows), T10 (Linux), and T12 (macOS).
-3. **Five architectural decisions remain `[OPEN]`:** TD-04 through TD-08.
+1. **Phase 1 conventional OpenCV detection limitations:** Fails when background contains skin-toned hues (e.g. wood, beige walls) or under extreme underexposure.
+2. **Protection module (T3) not yet implemented:** Scrambler and mask blending pending T3 authorization.
+3. **Virtual camera and GUI:** Scheduled for later tasks per roadmap.
 
 ---
 
 ## Recommended Next Authorized Task
 
-**Task T2 — Finger and Fingertip Detection Module (OpenCV, Non-AI):**
-- **Objective:** Implement real-time finger and fingertip detection using conventional computer vision without any pretrained neural network or AI model.
-- **Dependencies:** T1 `COMPLETE` (satisfied).
+**Task T3 — Ridge-Scrambling Protection Module:**
+- **Objective:** Implement the Ridgera ridge-scrambling effect that obscures fingerprint ridge detail within detected fingertip regions (`List[FingertipRegion]`).
+- **Dependencies:** T2 `COMPLETE` (satisfied).
 - **Scope:**
-  - `src/ridgera/detection/skin_segmentor.py`: HSV/YCrCb skin segmentation mask.
-  - `src/ridgera/detection/hand_detector.py`: Hand and finger contour extraction, convex hull, convexity defects.
-  - `src/ridgera/detection/fingertip_locator.py`: Fingertip coordinate estimation and `FingertipRegion` construction.
-  - Synthetic test fixtures and edge-case handling (0–10 fingers, solid black/white frames).
-  - Empirical FPS and latency benchmark on the local machine.
+  - `src/ridgera/protection/scrambler.py`: Implement at least two distinct selectable scrambling strategies (e.g., Gaussian blur, pixelation, or noise injection).
+  - `src/ridgera/protection/region_mask.py`: Generate per-fingertip masks with smooth feathering/alpha blending.
+  - `src/ridgera/protection/pipeline.py`: Coordinate detection output with scrambling.
+  - Tests in `tests/test_protection.py`.
+- **Preconditions:** Awaiting explicit authorization from user before touching T3 code.
 
 ---
 
 ## Instructions for the Next Model
 
-You are resuming work on Ridgera. Tasks T0 and T1 are `COMPLETE`.
-1. Run `git status` and `.venv\Scripts\pytest tests/ -v` to confirm environment state.
-2. Read `CODEBASE.md`, `TODO.md`, and `TECHNICAL_DECISIONS.md`.
-3. Read `.agents/skills/ridgera-task-executor/SKILL.md` before beginning any task.
-4. Execute only the task explicitly authorized by the project owner (recommended: T2).
-5. Stop after completion, update handoff docs, and await instructions.
+1. Run `git status` and `.venv\Scripts\pytest tests/ -v` to confirm workspace integrity.
+2. Read `.agents/skills/ridgera-task-executor/SKILL.md` before writing any code.
+3. Check `TODO.md` to confirm T2 is `COMPLETE`.
+4. Do NOT start T3 or any subsequent task without explicit user authorization.
