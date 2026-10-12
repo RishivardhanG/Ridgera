@@ -26,6 +26,13 @@ import os
 import sys
 import time
 from typing import Any, Dict, List, Optional, Tuple
+
+# Ensure src directory is on sys.path so script runs with any python executable
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_SRC_DIR = os.path.join(_REPO_ROOT, "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
 import cv2
 import numpy as np
 
