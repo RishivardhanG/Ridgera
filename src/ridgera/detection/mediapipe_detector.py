@@ -163,26 +163,42 @@ class MediaPipeDetector:
                 is_extended(20, 18, 17),
             ]
 
-            tip_indices = [4, 8, 12, 16, 20]
+            # Landmark pairs: (tip_landmark, joint_landmark)
+            tip_joint_pairs = [
+                (4, 3),   # Thumb: tip (4) and IP joint (3)
+                (8, 7),   # Index: tip (8) and DIP joint (7)
+                (12, 11), # Middle: tip (12) and DIP joint (11)
+                (16, 15), # Ring: tip (16) and DIP joint (15)
+                (20, 19), # Pinky: tip (20) and DIP joint (19)
+            ]
             finger_names = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"]
             hand_regions: List[FingertipRegion] = []
 
             # Only generate fingertip protection regions when palm faces camera
             if is_palm_facing:
-                for f_idx, (tip_idx, extended) in enumerate(zip(tip_indices, finger_states)):
+                for f_idx, ((tip_idx, joint_idx), extended) in enumerate(zip(tip_joint_pairs, finger_states)):
                     if extended:
                         tip_pt = lms.landmark[tip_idx]
-                        tx = int(np.clip(tip_pt.x * w, 0, w - 1))
-                        ty = int(np.clip(tip_pt.y * h, 0, h - 1))
-                        r = dynamic_radius
+                        joint_pt = lms.landmark[joint_idx]
 
-                        bx = max(0, tx - r)
-                        by = max(0, ty - r)
+                        tx, ty = tip_pt.x * w, tip_pt.y * h
+                        jx, jy = joint_pt.x * w, joint_pt.y * h
+
+                        # Volar cushion pad center: 55% from nail apex towards distal joint
+                        px = int(np.clip(tx * 0.55 + jx * 0.45, 0, w - 1))
+                        py = int(np.clip(ty * 0.55 + jy * 0.45, 0, h - 1))
+
+                        # Volar cushion radius: covers full fingerprint contact area
+                        dist_joint = math.hypot(tx - jx, ty - jy)
+                        r = int(max(12, min(95, dist_joint * 0.65)))
+
+                        bx = max(0, px - r)
+                        by = max(0, py - r)
                         bw = min(w - bx, 2 * r)
                         bh = min(h - by, 2 * r)
 
                         region = FingertipRegion(
-                            center=(tx, ty),
+                            center=(px, py),
                             radius=r,
                             bbox=(bx, by, bw, bh),
                             confidence=0.96,

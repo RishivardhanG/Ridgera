@@ -1075,16 +1075,36 @@
           const isPalmFacing = palmarZ > 0.15;
 
           if (isPalmFacing) {
-            // Measure scale from wrist (0) to middle MCP (9)
-            const handScale = Math.hypot((lms[9].x - lms[0].x) * canvas.width, (lms[9].y - lms[0].y) * canvas.height);
-            const radius = Math.max(8, handScale * 0.11);
+            // Landmark pairs: [tipLandmark, jointLandmark]
+            // Thumb: tip (4) & IP joint (3)
+            // Index: tip (8) & DIP joint (7)
+            // Middle: tip (12) & DIP joint (11)
+            // Ring: tip (16) & DIP joint (15)
+            // Pinky: tip (20) & DIP joint (19)
+            const fingerPairs = [
+              [4, 3],
+              [8, 7],
+              [12, 11],
+              [16, 15],
+              [20, 19]
+            ];
 
-            // Fingertip landmarks: Thumb (4), Index (8), Middle (12), Ring (16), Pinky (20)
-            const tipIndices = [4, 8, 12, 16, 20];
-            tipIndices.forEach(idx => {
-              const tip = lms[idx];
-              const px = tip.x * canvas.width;
-              const py = tip.y * canvas.height;
+            fingerPairs.forEach(([tipIdx, jointIdx]) => {
+              const tip = lms[tipIdx];
+              const joint = lms[jointIdx];
+
+              const tx = tip.x * canvas.width;
+              const ty = tip.y * canvas.height;
+              const jx = joint.x * canvas.width;
+              const jy = joint.y * canvas.height;
+
+              // Volar cushion pad center: 55% from nail apex towards distal joint
+              const px = tx * 0.55 + jx * 0.45;
+              const py = ty * 0.55 + jy * 0.45;
+
+              // Volar cushion radius: covers full fingerprint contact area (65% of tip-to-joint length)
+              const distToJoint = Math.hypot(tx - jx, ty - jy);
+              const radius = Math.max(12, Math.round(distToJoint * 0.65));
 
               renderRidgeScrambler(ctx, px, py, radius, strategySelect.value);
               protectedCount++;
