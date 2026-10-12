@@ -88,9 +88,8 @@ This document provides a concise, high-level overview of project completion stat
 - [x] **Test T2 visual detection on real hand image** — Verified all 5 fingertips localized accurately.
 - [x] **Test T2 visual detection on local webcam** — Probed device 0, verified zero false-positives under dark/shutter cover.
 - [x] **Authorize & Implement Task T3** — Ridge-scrambling engine complete with blur, pixelate, and noise strategies.
-- [ ] **Test T3 visual protection on hand photos** — Run `python scripts/visualize_protection.py --input local_test_output/sample_hand.jpg --strategy blur`
-- [ ] **Test T3 visual protection on live webcam** — Run `python scripts/visualize_protection.py --input webcam --strategy blur`
-- [ ] **Test with live webcam in a well-lit room** — Open webcam shutter, stand before contrasting background, and inspect real-time overlay.
+- [ ] **Run Python Live Webcam Stream (OpenCV)** — `python scripts/visualize_protection.py --live`
+- [ ] **Run Web Console Live Stream (Browser)** — `python scripts/launch_web_console.py`
 - [ ] **Authorize Task T4** — Begin implementing the standalone CLI still-image processing command (`ridgera protect-image`).
 
 ### Backlog & Feature Ideas
@@ -104,9 +103,9 @@ This document provides a concise, high-level overview of project completion stat
 |---|---|
 | **Activate Environment** | `.\.venv\Scripts\Activate.ps1` |
 | **Run All Tests** | `pytest tests/ -v` |
-| **Run Detection Tests Only** | `pytest tests/test_detection.py -v` |
-| **Run Protection Tests Only** | `pytest tests/test_protection.py -v` |
-| **Run Visual Protection on Hand Image** | `python scripts/visualize_protection.py --input local_test_output/sample_hand.jpg --strategy blur --output local_test_output/scrambled.jpg` |
-| **Run Visual Protection on Webcam** | `python scripts/visualize_protection.py --input webcam --strategy blur --output local_test_output/webcam_scrambled.jpg` |
-| **Open Annotated Image** | `Start-Process local_test_output/scrambled.jpg` |
+| **Run Python Live Stream (OpenCV Window)** | `python scripts/visualize_protection.py --live` |
+| **Launch Live Web Console (In Browser)** | `python scripts/launch_web_console.py` |
+| **Run Protection on Hand Image File** | `python scripts/visualize_protection.py --input local_test_output/sample_hand.jpg --strategy blur --output local_test_output/scrambled.jpg` |
+| **Take Single Webcam Snapshot** | `python scripts/visualize_protection.py --input webcam --output local_test_output/webcam_snap.jpg` |
+| **Open Snapshot Image** | `Start-Process local_test_output/scrambled.jpg` |
 | **Run Package CLI Help** | `python -m ridgera --help` |

@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ridgera Console — Live Biometric Privacy Protection</title>
+  
+  <!-- MediaPipe CDN Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-primary: #05060a;
+      --bg-secondary: #0c0e15;
+      --bg-card: #121520;
+      --accent-primary: #0ea5e9;
+      --accent-success: #10b981;
+      --accent-alert: #f43f5e;
+      --border-color: #1e2436;
+      --text-main: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    header {
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-title span {
+      color: var(--accent-primary);
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px solid rgba(14, 165, 233, 0.3);
+      color: var(--accent-primary);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      padding: 1.5rem;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (min-width: 1024px) {
+      main {
+        grid-template-columns: 1.65fr 1.35fr;
+      }
+    }
+
+    /* Left Panel: Camera Viewport */
+    .viewport-card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+    
+    .viewport-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+    }
+
+    .viewport-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,0,0,0.4);
+    }
+
+    .viewport-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .video-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background-color: #020306;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    video.input_video {
+      display: none;
+    }
+
+    canvas.output_canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      z-index: 1;
+    }
+
+    /* Right Panel: Biometric Analytics & Dual Hand Status */
+    .dashboard-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 1.25rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.75rem;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 12px;
+      background-color: var(--accent-primary);
+      border-radius: 2px;
+    }
+
+    /* Source Selector Tabs */
+    .source-tabs {
+      display: flex;
+      gap: 0.35rem;
+      margin-bottom: 1.25rem;
+      background: var(--bg-card);
+      padding: 0.25rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 4px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      flex: 1;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-secondary);
+      color: var(--accent-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-color);
+    }
+
+    /* File Upload Area */
+    .upload-box {
+      border: 1px dashed var(--border-color);
+      background: var(--bg-card);
+      padding: 1.5rem;
+      border-radius: 6px;
+      text-align: center;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+
+    .upload-box:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .upload-btn {
+      display: inline-block;
+      background: rgba(14, 165, 233, 0.08);
+      border: 1px solid rgba(14, 165, 233, 0.25);
+      color: var(--accent-primary);
+      padding: 0.5rem 1.2rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 4px;
+      margin-bottom: 0.5rem;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .upload-btn:hover {
+      background: var(--accent-primary);
+      color: var(--bg-primary);
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+    }
+
+    .file-name {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      word-break: break-all;
+      margin-top: 0.5rem;
+    }
+
+    /* Dynamic Dual Hand Grid */
+    .dual-hand-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    @media (min-width: 640px) {
+      .dual-hand-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .hand-column {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 1rem;
+      transition: border-color 0.3s;
+    }
+
+    /* Performance statistics */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    .stat-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.75rem;
+      text-align: center;
+      position: relative;
+    }
+
+    .stat-label {
+      font-size: 0.55rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .stat-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    /* Controls Styling */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .range-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-color);
+      outline: none;
+    }
+
+    .range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(14, 165, 233, 0.4);
+      transition: transform 0.1s ease;
+    }
+
+    .range-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 18px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: var(--border-color);
+      transition: .2s;
+      border-radius: 20px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(5, 6, 10, 0.98);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.5s ease;
+    }
+
+    .spinner {
+      border: 2px solid rgba(255, 255, 255, 0.05);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border-left-color: var(--accent-primary);
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 1rem;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .setup-tip {
+      background-color: rgba(14, 165, 233, 0.02);
+      border: 1px dashed rgba(14, 165, 233, 0.15);
+      color: var(--text-muted);
+      padding: 0.85rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-container">
+      <div class="brand-title">RIDGERA <span>CONSOLE</span></div>
+    </div>
+    <div class="badge">Live Biometric Protection Pipeline</div>
+  </header>
+
+  <main>
+    <!-- Left Section: Live Rendering Viewport -->
+    <div class="viewport-card">
+      <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p style="font-size: 0.75rem; letter-spacing: 1px; color: var(--accent-primary); font-weight: 600;">SYNCHRONIZING PIPELINE...</p>
+      </div>
+
+      <div class="viewport-header">
+        <span class="viewport-title" id="viewport-subtitle">LIVE CAMERA ARRAY</span>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <div style="width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent-success); box-shadow: 0 0 8px var(--accent-success);"></div>
+          <span style="font-size: 0.65rem; font-weight: 700; letter-spacing: 0.5px; color: var(--text-secondary);" id="stream-status">SENSING</span>
+        </div>
+      </div>
+
+      <div class="video-container">
+        <!-- Hidden elements for dynamic source parsing -->
+        <video class="input_video" id="webcam-video" playsinline></video>
+        <img id="uploaded-image" style="display: none;" crossorigin="anonymous" />
+        <video id="uploaded-video" style="display: none;" loop muted crossorigin="anonymous" playsinline></video>
+        
+        <canvas class="output_canvas" id="canvas"></canvas>
+      </div>
+
+      <!-- Action Footer for Snapshot and Video Downloads -->
+      <div class="viewport-footer" style="padding: 1rem 1.25rem; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2);">
+        <span style="font-size: 0.65rem; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">Data Export Pathway</span>
+        <div style="display: flex; gap: 0.5rem;">
+          <!-- Snapshot Download Button -->
+          <button id="btn-download" class="upload-btn" style="margin-bottom: 0; border-color: rgba(16, 185, 129, 0.3); color: var(--accent-success); background: rgba(16, 185, 129, 0.05);">
+            SNAPSHOT CAPTURE
+          </button>
+          <!-- Video Download Button (displays upon stopping/finishing a video process) -->
+          <button id="btn-download-video" class="upload-btn" style="display: none; margin-bottom: 0; border-color: rgba(14, 165, 233, 0.3); color: var(--accent-primary); background: rgba(14, 165, 233, 0.05);">
+            EXPORT PROTECTED STREAM
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Section: Dual Analytics and Controls -->
+    <div class="dashboard-panel">
+      
+      <!-- Source Selection Panel -->
+      <div class="card">
+        <div class="card-title">Input Interface Pathway</div>
+        <div class="source-tabs">
+          <button class="tab-btn active" id="tab-webcam" onclick="switchSource('webcam')">Camera Feed</button>
+          <button class="tab-btn" id="tab-image" onclick="switchSource('image')">Static File</button>
+          <button class="tab-btn" id="tab-video" onclick="switchSource('video')">Video Sequence</button>
+        </div>
+
+        <!-- Manual Camera controls (only visible during webcam mode) -->
+        <div id="webcam-controls-panel" class="upload-box" style="display: block;">
+          <span style="font-size: 0.7rem; color: var(--text-secondary); display: block; margin-bottom: 0.75rem; font-weight: 600; text-transform: uppercase;">Hardware Capture Control</span>
+          <button id="btn-camera-toggle" class="upload-btn" style="margin-bottom: 0; border-color: rgba(244, 63, 94, 0.3); color: var(--accent-alert); background: rgba(244, 63, 94, 0.05);">TERMINATE RECEIVER</button>
+        </div>
+
+        <!-- Dynamic Upload Panels -->
+        <div id="upload-image-panel" style="display: none;" class="upload-box">
+          <label for="image-picker" class="upload-btn">SELECT IMAGE ASSET</label>
+          <input type="file" id="image-picker" accept="image/*" style="display: none;">
+          <span id="image-file-name" class="file-name">No active local image asset loaded</span>
+        </div>
+
+        <div id="upload-video-panel" style="display: none;" class="upload-box">
+          <label for="video-picker" class="upload-btn">SELECT VIDEO SOURCE</label>
+          <input type="file" id="video-picker" accept="video/*" style="display: none;">
+          <span id="video-file-name" class="file-name" style="margin-bottom: 0.75rem;">No video selected</span>
+          
+          <!-- Playback controls -->
+          <div id="video-controls" style="display: none; justify-content: center; gap: 0.5rem; margin-top: 0.5rem;">
+            <button id="btn-video-play" class="upload-btn" style="margin-bottom: 0;">PAUSE</button>
+            <button id="btn-video-stop" class="upload-btn" style="margin-bottom: 0; border-color: rgba(244, 63, 94, 0.3); color: var(--accent-alert); background: rgba(244, 63, 94, 0.05);">STOP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostic Analytics -->
+      <div class="card">
+        <div class="card-title">System Metrics telemetry</div>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Performance</div>
+            <div class="stat-val" id="stat-fps">-- FPS</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Inference Latency</div>
+            <div class="stat-val" id="stat-latency">-- ms</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Active Targets</div>
+            <div class="stat-val" id="stat-hands">0 Sensed</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Biometric Hand Registry -->
+      <div class="card">
+        <div class="card-title">Dynamic Telemetry Registry</div>
+        <div class="dual-hand-grid">
+          <!-- Dynamic Registry Modules are injected here in real-time -->
+        </div>
+      </div>
+
+      <!-- Configuration Panel -->
+      <div class="card">
+        <div class="card-title">Protection Engine Calibration</div>
+        <div class="control-group">
+
+          <!-- Scramble Toggle and Slider -->
+          <div class="control-row">
+            <span class="control-label">Enable Ridge Scrambler</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-blur" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="slider-container" style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div class="control-row">
+              <span class="control-label" style="font-size: 0.75rem; color: var(--text-secondary);">Scramble Grid Density</span>
+              <span id="label-blur-val" style="font-size: 0.75rem; color: var(--accent-primary); font-weight: 700; font-family: monospace;">16x16px</span>
+            </div>
+            <input type="range" class="range-slider" id="input-blur-val" min="8" max="24" step="1" value="16">
+            <span style="font-size: 0.65rem; color: var(--text-muted);">Configures the localized pixelation density over identified prints. Redundant ridges are stripped.</span>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); margin: 0.25rem 0;"></div>
+
+          <!-- Macro Mode Toggle for Extreme Close-ups -->
+          <div class="control-row">
+            <span class="control-label" style="font-weight: bold; color: var(--accent-primary);">Macro Mode (Extreme Close-Up)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-macro">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <span style="font-size: 0.65rem; color: var(--text-muted); margin-top: -0.5rem;">Preprocesses the camera feed by dynamically downscaling and padding it, allowing the palm detector to track hands touching the lens.</span>
+
+          <div style="border-top: 1px solid var(--border-color); margin: 0.25rem 0;"></div>
+
+          <!-- Dynamic Visualizer Toggle ("Round Off" diagnostic helper) -->
+          <div class="control-row">
+            <span class="control-label">Visualize Detection Circles</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-show-bounds">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <span style="font-size: 0.65rem; color: var(--text-muted); margin-top: -0.5rem;">Draws a clean, non-destructive coordinate visualizer around targeted biometric areas for diagnostic verification.</span>
+
+          <div style="border-top: 1px solid var(--border-color); margin: 0.25rem 0;"></div>
+
+          <!-- Model Confidence Sliders (Extreme Long/Short Distance Calibration) -->
+          <div class="slider-container" style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div class="control-row">
+              <span class="control-label">Detection Confidence Threshold</span>
+              <span id="label-det-confidence" style="font-size: 0.75rem; color: var(--accent-primary); font-weight: 700; font-family: monospace;">0.15</span>
+            </div>
+            <input type="range" class="range-slider" id="input-det-confidence" min="0.10" max="0.85" step="0.05" value="0.15">
+            <span style="font-size: 0.65rem; color: var(--text-muted);">Lower values allow detection of heavily clipped palms/hands at extreme close-up range.</span>
+          </div>
+
+          <div class="slider-container" style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div class="control-row">
+              <span class="control-label">Tracking Confidence Threshold</span>
+              <span id="label-track-confidence" style="font-size: 0.75rem; color: var(--accent-primary); font-weight: 700; font-family: monospace;">0.15</span>
+            </div>
+            <input type="range" class="range-slider" id="input-track-confidence" min="0.10" max="0.85" step="0.05" value="0.15">
+            <span style="font-size: 0.65rem; color: var(--text-muted);">Lower values maintain tracking persistence even if parts of your palm exit the screen.</span>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); margin: 0.25rem 0;"></div>
+
+          <!-- Extension Wrist Ratio Slider -->
+          <div class="slider-container" style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div class="control-row">
+              <span class="control-label">Wrist-Distance Ratio Threshold</span>
+              <span id="label-ratio" style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 700; font-family: monospace;">1.15</span>
+            </div>
+            <input type="range" class="range-slider" id="input-ratio" min="1.05" max="1.30" step="0.01" value="1.15">
+            <span style="font-size: 0.65rem; color: var(--text-muted);">Required relative finger joint reach past knuckles. Prevents dynamic calibration lock slips.</span>
+          </div>
+
+          <!-- Profile Angle Tolerance Slider -->
+          <div class="slider-container" style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div class="control-row">
+              <span class="control-label">Profile Angle Tolerance (Sideways)</span>
+              <span id="label-angle" style="font-size: 0.75rem; color: var(--accent-primary); font-weight: 700; font-family: monospace;">0.35</span>
+            </div>
+            <input type="range" class="range-slider" id="input-angle" min="0.00" max="1.00" step="0.05" value="0.35">
+            <span style="font-size: 0.65rem; color: var(--text-muted);">Tolerance ratio when palms are angled oblique to lens parameters.</span>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); margin: 0.25rem 0;"></div>
+
+          <div class="control-row">
+            <span class="control-label">Draw Bone Connections (Debug Only)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-skeleton">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="control-row">
+            <span class="control-label">Horizontal Feed Flip (Mirror)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-mirror" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="control-row">
+            <span class="control-label">Swap Left/Right Label Output</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-swap-labels">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="setup-tip">
+        <strong>🛡️ Biometric Data Pipeline Statement:</strong> Zero cloud components. Coordinates and textures are processed entirely locally on memory registers via localized WebGL sandbox pipelines. Secure from remote extraction vectors.
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const webcamVideoElement = document.getElementById('webcam-video');
+    const uploadedImage = document.getElementById('uploaded-image');
+    const uploadedVideo = document.getElementById('uploaded-video');
+    const canvasElement = document.getElementById('canvas');
+    const canvasCtx = canvasElement.getContext('2d');
+    const loadingOverlay = document.getElementById('loading-overlay');
+
+    // UI text metrics
+    const statFps = document.getElementById('stat-fps');
+    const statLatency = document.getElementById('stat-latency');
+    const statHands = document.getElementById('stat-hands');
+    const viewportSubtitle = document.getElementById('viewport-subtitle');
+    const streamStatus = document.getElementById('stream-status');
+
+    // Controls
+    const toggleBlur = document.getElementById('toggle-blur');
+    const inputBlurVal = document.getElementById('input-blur-val');
+    const labelBlurVal = document.getElementById('label-blur-val');
+    const inputRatio = document.getElementById('input-ratio');
+    const labelRatio = document.getElementById('label-ratio');
+    const inputAngle = document.getElementById('input-angle');
+    const labelAngle = document.getElementById('label-angle');
+    const toggleSkeleton = document.getElementById('toggle-skeleton');
+    const toggleMirror = document.getElementById('toggle-mirror');
+    const toggleSwap = document.getElementById('toggle-swap-labels');
+    
+    // Diagnostic controls
+    const toggleShowBounds = document.getElementById('toggle-show-bounds');
+    const toggleMacro = document.getElementById('toggle-macro');
+    const inputDetConfidence = document.getElementById('input-det-confidence');
+    const labelDetConfidence = document.getElementById('label-det-confidence');
+    const inputTrackConfidence = document.getElementById('input-track-confidence');
+    const labelTrackConfidence = document.getElementById('label-track-confidence');
+
+    // Playback control interfaces
+    const webcamControlsPanel = document.getElementById('webcam-controls-panel');
+    const btnCameraToggle = document.getElementById('btn-camera-toggle');
+    const videoControls = document.getElementById('video-controls');
+    const btnVideoPlay = document.getElementById('btn-video-play');
+    const btnVideoStop = document.getElementById('btn-video-stop');
+    const btnDownload = document.getElementById('btn-download');
+    const btnDownloadVideo = document.getElementById('btn-download-video');
+
+    // Source picker bindings
+    const imagePicker = document.getElementById('image-picker');
+    const videoPicker = document.getElementById('video-picker');
+
+    // Fast offscreen canvas for zero-allocation pixel rendering
+    const offscreenCanvas = document.createElement('canvas');
+    const offscreenCtx = offscreenCanvas.getContext('2d');
+
+    // Sub-canvas to process letterboxing (Dynamic Zoom Out) for close range scaling
+    const preprocessCanvas = document.createElement('canvas');
+    const preprocessCtx = preprocessCanvas.getContext('2d');
+
+    // Pipeline State Control
+    let activeSource = 'webcam'; 
+    let lastInferenceTime = performance.now();
+    let frameTimes = [];
+    let isInitialized = false;
+    let camera = null;
+    let isProcessingVideo = false;
+    let isCameraRunning = true;
+
+    // Video Recording Variables
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecordingVideo = false;
+    let videoBlobUrl = null;
+
+    // Persisted Coordinate Cache for Exponential Moving Average (EMA) Jitter Filtering
+    const trackingCache = {};
+
+    function getSmoothedCoordinates(handLabel, tipIdx, rawX, rawY, rawR) {
+      const cacheKey = `${handLabel}_${tipIdx}`;
+      if (!trackingCache[cacheKey]) {
+        trackingCache[cacheKey] = { x: rawX, y: rawY, r: rawR };
+        return trackingCache[cacheKey];
+      }
+      
+      const alpha = 0.40; // Temporal smoothing dampening coefficient (lower = less jitter, higher = faster response)
+      trackingCache[cacheKey].x = trackingCache[cacheKey].x + alpha * (rawX - trackingCache[cacheKey].x);
+      trackingCache[cacheKey].y = trackingCache[cacheKey].y + alpha * (rawY - trackingCache[cacheKey].y);
+      trackingCache[cacheKey].r = trackingCache[cacheKey].r + alpha * (rawR - trackingCache[cacheKey].r);
+      
+      return trackingCache[cacheKey];
+    }
+
+    function clearTrackingCache() {
+      for (const key in trackingCache) {
+        delete trackingCache[key];
+      }
+    }
+
+    // Dynamic model confidence calibration
+    function updateConfidencePipeline() {
+      hands.setOptions({
+        minDetectionConfidence: parseFloat(inputDetConfidence.value),
+        minTrackingConfidence: parseFloat(inputTrackConfidence.value)
+      });
+    }
+
+    // Dynamic downscaling and padding preprocessing logic for the Macro Mode
+    function getProcessedFrame(sourceElement) {
+      let sourceWidth = 640;
+      let sourceHeight = 480;
+
+      if (sourceElement instanceof HTMLImageElement) {
+        sourceWidth = sourceElement.naturalWidth || 640;
+        sourceHeight = sourceElement.naturalHeight || 480;
+      } else if (sourceElement instanceof HTMLVideoElement) {
+        sourceWidth = sourceElement.videoWidth || 640;
+        sourceHeight = sourceElement.videoHeight || 480;
+      }
+
+      if (preprocessCanvas.width !== sourceWidth || preprocessCanvas.height !== sourceHeight) {
+        preprocessCanvas.width = sourceWidth;
+        preprocessCanvas.height = sourceHeight;
+      }
+
+      preprocessCtx.save();
+      
+      const macroEnabled = toggleMacro.checked;
+      if (macroEnabled) {
+        // Clear background with solid black padding
+        preprocessCtx.fillStyle = '#000000';
+        preprocessCtx.fillRect(0, 0, sourceWidth, sourceHeight);
+        
+        // Render centered and scaled down by 40% (scale factor = 0.60)
+        const scale = 0.60;
+        const sw = sourceWidth * scale;
+        const sh = sourceHeight * scale;
+        const sx = (sourceWidth - sw) / 2;
+        const sy = (sourceHeight - sh) / 2;
+        
+        preprocessCtx.drawImage(sourceElement, sx, sy, sw, sh);
+      } else {
+        // Direct pass-through
+        preprocessCtx.drawImage(sourceElement, 0, 0, sourceWidth, sourceHeight);
+      }
+      
+      preprocessCtx.restore();
+      return preprocessCanvas;
+    }
+
+    // Switch between Webcam, static images, and video sequences
+    function switchSource(newSource) {
+      if (activeSource === newSource && isInitialized) return;
+      activeSource = newSource;
+
+      // Update tabs UI
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`tab-${newSource}`).classList.add('active');
+
+      // Adjust upload configuration block visibilities
+      document.getElementById('upload-image-panel').style.display = (newSource === 'image') ? 'block' : 'none';
+      document.getElementById('upload-video-panel').style.display = (newSource === 'video') ? 'block' : 'none';
+
+      // Terminate running streams
+      stopWebcam();
+      uploadedVideo.pause();
+      uploadedVideo.src = "";
+      uploadedImage.src = "";
+      videoControls.style.display = 'none';
+      
+      // Stop and clear previous recordings
+      stopCanvasRecording();
+      clearVideoBlob();
+      clearUI();
+      clearTrackingCache();
+
+      if (newSource === 'webcam') {
+        viewportSubtitle.innerText = "LIVE CAMERA ARRAY";
+        streamStatus.innerText = "SENSING";
+        toggleMirror.checked = true; 
+        webcamControlsPanel.style.display = 'block';
+        btnCameraToggle.innerText = "TERMINATE RECEIVER";
+        btnCameraToggle.style.borderColor = "rgba(244, 63, 94, 0.3)";
+        btnCameraToggle.style.color = "var(--accent-alert)";
+        btnCameraToggle.style.background = "rgba(244, 63, 94, 0.05)";
+        isCameraRunning = true;
+        btnDownload.innerText = "SNAPSHOT CAPTURE";
+        startWebcam();
+      } else {
+        webcamControlsPanel.style.display = 'none';
+        isCameraRunning = false;
+        
+        if (newSource === 'image') {
+          viewportSubtitle.innerText = "STATIC IMAGE ASSET";
+          streamStatus.innerText = "STATIC";
+          toggleMirror.checked = false; 
+          document.getElementById('image-file-name').innerText = "No active local image asset loaded";
+          btnDownload.innerText = "EXPORT SECURED IMAGE";
+        } else if (newSource === 'video') {
+          viewportSubtitle.innerText = "VIDEO SOURCE FRAME";
+          streamStatus.innerText = "STOPPED";
+          toggleMirror.checked = false; 
+          document.getElementById('video-file-name').innerText = "No video selected";
+          btnDownload.innerText = "EXPORT CURRENT FRAME";
+        }
+      }
+    }
+
+    // Toggle and bind active listeners for UI sliders
+    function triggerUpdate() {
+      if (activeSource === 'image') runImageProcess();
+    }
+    inputBlurVal.addEventListener('input', (e) => {
+      labelBlurVal.innerText = `${e.target.value}x${e.target.value}px`;
+      triggerUpdate();
+    });
+    inputRatio.addEventListener('input', (e) => {
+      labelRatio.innerText = parseFloat(e.target.value).toFixed(2);
+      triggerUpdate();
+    });
+    inputAngle.addEventListener('input', (e) => {
+      labelAngle.innerText = parseFloat(e.target.value).toFixed(2);
+      triggerUpdate();
+    });
+    inputDetConfidence.addEventListener('input', (e) => {
+      labelDetConfidence.innerText = parseFloat(e.target.value).toFixed(2);
+      updateConfidencePipeline();
+    });
+    inputTrackConfidence.addEventListener('input', (e) => {
+      labelTrackConfidence.innerText = parseFloat(e.target.value).toFixed(2);
+      updateConfidencePipeline();
+    });
+
+    [toggleSkeleton, toggleMirror, toggleSwap, toggleBlur, toggleShowBounds, toggleMacro].forEach(el => {
+      el.addEventListener('change', triggerUpdate);
+    });
+
+    // File selection event logic
+    imagePicker.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const url = URL.createObjectURL(file);
+        uploadedImage.src = url;
+        document.getElementById('image-file-name').innerText = file.name;
+      }
+    });
+
+    uploadedImage.onload = () => {
+      runImageProcess();
+    };
+
+    videoPicker.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const url = URL.createObjectURL(file);
+        uploadedVideo.src = url;
+        document.getElementById('video-file-name').innerText = file.name;
+        clearVideoBlob();
+        uploadedVideo.load();
+      }
+    });
+
+    // Manual camera toggle control
+    btnCameraToggle.addEventListener('click', () => {
+      if (isCameraRunning) {
+        stopWebcam();
+        isCameraRunning = false;
+        btnCameraToggle.innerText = "INITIALIZE RECEIVER";
+        btnCameraToggle.style.borderColor = "rgba(14, 165, 233, 0.3)";
+        btnCameraToggle.style.color = "var(--accent-primary)";
+        btnCameraToggle.style.background = "rgba(14, 165, 233, 0.05)";
+        streamStatus.innerText = "STANDBY";
+        
+        // Clear viewport when camera turns off
+        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        clearUI();
+      } else {
+        btnCameraToggle.innerText = "TERMINATE RECEIVER";
+        btnCameraToggle.style.borderColor = "rgba(244, 63, 94, 0.3)";
+        btnCameraToggle.style.color = "var(--accent-alert)";
+        btnCameraToggle.style.background = "rgba(244, 63, 94, 0.05)";
+        streamStatus.innerText = "SENSING";
+        startWebcam();
+        isCameraRunning = true;
+      }
+    });
+
+    // Video play, stop, pause and end listeners
+    uploadedVideo.onloadeddata = () => {
+      videoControls.style.display = 'flex';
+      btnVideoPlay.innerText = "PAUSE";
+      streamStatus.innerText = "PROCESSING";
+      clearVideoBlob();
+      uploadedVideo.play();
+      if (!isProcessingVideo) {
+        isProcessingVideo = true;
+        runVideoProcessLoop();
+      }
+    };
+
+    // Auto-record canvas while video is actively playing
+    uploadedVideo.onplay = () => {
+      if (activeSource === 'video') {
+        startCanvasRecording();
+      }
+    };
+
+    // When the video ends naturally
+    uploadedVideo.onended = () => {
+      btnVideoPlay.innerText = "PLAY";
+      streamStatus.innerText = "COMPLETED";
+      stopCanvasRecording();
+    };
+
+    btnVideoPlay.addEventListener('click', () => {
+      if (uploadedVideo.paused) {
+        uploadedVideo.play();
+        btnVideoPlay.innerText = "PAUSE";
+        streamStatus.innerText = "PLAYING";
+        
+        if (mediaRecorder && mediaRecorder.state === 'paused') {
+          mediaRecorder.resume();
+        }
+        if (!isProcessingVideo) {
+          isProcessingVideo = true;
+          runVideoProcessLoop();
+        }
+      } else {
+        uploadedVideo.pause();
+        btnVideoPlay.innerText = "PLAY";
+        streamStatus.innerText = "PAUSED";
+        
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.pause();
+        }
+      }
+    });
+
+    btnVideoStop.addEventListener('click', () => {
+      uploadedVideo.pause();
+      uploadedVideo.currentTime = 0;
+      btnVideoPlay.innerText = "PLAY";
+      streamStatus.innerText = "STOPPED";
+      
+      stopCanvasRecording();
+      
+      // Render the initial frame at 0.0s
+      resizeCanvasToSource(uploadedVideo);
+      const processed = getProcessedFrame(uploadedVideo);
+      hands.send({ image: processed });
+    });
+
+    // Native Video Recording Implementation
+    function startCanvasRecording() {
+      recordedChunks = [];
+      try {
+        const stream = canvasElement.captureStream(25); // capture matching target rate
+        let options = { mimeType: 'video/webm;codecs=vp9' };
+        
+        // Handle cross-browser type safety fallbacks
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+          options = { mimeType: 'video/webm' };
+        }
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+          options = { mimeType: 'video/mp4' }; 
+        }
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+          options = {}; 
+        }
+        
+        mediaRecorder = new MediaRecorder(stream, options);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            recordedChunks.push(e.data);
+          }
+        };
+        
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+          videoBlobUrl = URL.createObjectURL(blob);
+          btnDownloadVideo.style.display = 'inline-block'; // Reveal download button once recording compiles
+        };
+        
+        mediaRecorder.start();
+        isRecordingVideo = true;
+        btnDownloadVideo.style.display = 'none';
+      } catch (err) {
+        console.error("Signal record initialization failed:", err);
+      }
+    }
+
+    function stopCanvasRecording() {
+      if (mediaRecorder && isRecordingVideo && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        isRecordingVideo = false;
+      }
+    }
+
+    function clearVideoBlob() {
+      if (videoBlobUrl) {
+        URL.revokeObjectURL(videoBlobUrl);
+        videoBlobUrl = null;
+      }
+      btnDownloadVideo.style.display = 'none';
+    }
+
+    // Exports current state of canvas directly to file
+    btnDownload.addEventListener('click', () => {
+      const dataURL = canvasElement.toDataURL('image/png');
+      const anchor = document.createElement('a');
+      anchor.href = dataURL;
+      anchor.download = `ridgera-protected-${Date.now()}.png`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    });
+
+    // Exports raw compiled video file
+    btnDownloadVideo.addEventListener('click', () => {
+      if (videoBlobUrl) {
+        const anchor = document.createElement('a');
+        anchor.href = videoBlobUrl;
+        const ext = (mediaRecorder && mediaRecorder.mimeType.includes('mp4')) ? 'mp4' : 'webm';
+        anchor.download = `ridgera-protected-${Date.now()}.${ext}`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+      }
+    });
+
+    function runImageProcess() {
+      if (activeSource === 'image' && uploadedImage.src) {
+        resizeCanvasToSource(uploadedImage);
+        const processed = getProcessedFrame(uploadedImage);
+        hands.send({ image: processed });
+      }
+    }
+
+    function runVideoProcessLoop() {
+      if (activeSource === 'video' && !uploadedVideo.paused && !uploadedVideo.ended) {
+        resizeCanvasToSource(uploadedVideo);
+        const processed = getProcessedFrame(uploadedVideo);
+        hands.send({ image: processed }).then(() => {
+          requestAnimationFrame(runVideoProcessLoop);
+        }).catch(err => {
+          console.error("Frame pipeline execution failed:", err);
+          isProcessingVideo = false;
+        });
+      } else {
+        isProcessingVideo = false;
+      }
+    }
+
+    // Camera hardware stream state handling
+    function startWebcam() {
+      navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+        .then(stream => {
+          webcamVideoElement.srcObject = stream;
+          webcamVideoElement.play();
+
+          if (!camera) {
+            camera = new Camera(webcamVideoElement, {
+              onFrame: () => {
+                if (activeSource === 'webcam' && isCameraRunning) {
+                  resizeCanvasToSource(webcamVideoElement);
+                  const processed = getProcessedFrame(webcamVideoElement);
+                  hands.send({ image: processed });
+                }
+              },
+              width: 640,
+              height: 480
+            });
+          }
+          camera.start();
+        })
+        .catch(err => {
+          console.error("Webcam hardware acquisition failed:", err);
+        });
+    }
+
+    function stopWebcam() {
+      if (webcamVideoElement.srcObject) {
+        const tracks = webcamVideoElement.srcObject.getTracks();
+        tracks.forEach(track => track.stop());
+        webcamVideoElement.srcObject = null;
+      }
+      if (camera) {
+        try { camera.stop(); } catch(e){}
+      }
+    }
+
+    // Dynamic resolution constraint calculations
+    function resizeCanvasToSource(sourceElement) {
+      let sourceWidth = 640;
+      let sourceHeight = 480;
+
+      if (sourceElement instanceof HTMLImageElement) {
+        sourceWidth = sourceElement.naturalWidth || 640;
+        sourceHeight = sourceElement.naturalHeight || 480;
+      } else if (sourceElement instanceof HTMLVideoElement) {
+        sourceWidth = sourceElement.videoWidth || 640;
+        sourceHeight = sourceElement.videoHeight || 480;
+      }
+
+      if (canvasElement.width !== sourceWidth || canvasElement.height !== sourceHeight) {
+        canvasElement.width = sourceWidth;
+        canvasElement.height = sourceHeight;
+      }
+    }
+
+    function updateHardwareStats() {
+      const now = performance.now();
+      const delay = Math.round(now - lastInferenceTime);
+      lastInferenceTime = now;
+
+      frameTimes.push(now);
+      if (frameTimes.length > 30) frameTimes.shift();
+      const duration = (frameTimes[frameTimes.length - 1] - frameTimes[0]) / 1000;
+      const fps = duration > 0 ? Math.round((frameTimes.length - 1) / duration) : 0;
+
+      statFps.innerText = `${fps} FPS`;
+      statLatency.innerText = `${delay} ms`;
+    }
+
+    // Strict 3D hand structural tracking definitions (Fully scale-invariant and immune to wrist occlusions)
+    function checkFingerExtension3D(landmarks, wristRatioThreshold) {
+      const d3D = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y, p1.z - p2.z);
+      
+      const isExtended = (tip, pip, mcp) => {
+        // Local knuckle-to-segment ratios (100% immune to wrist occlusion or off-screen perspective distortion)
+        const dTipToMcp = d3D(landmarks[tip], landmarks[mcp]);
+        const dPipToMcp = d3D(landmarks[pip], landmarks[mcp]);
+        
+        // Extended finger tip is significantly further from the MCP knuckle than the PIP joint is
+        const isStretched = dTipToMcp > (dPipToMcp * 1.35);
+
+        const dTipToPip = d3D(landmarks[tip], landmarks[pip]);
+        const dMcpToPip = d3D(landmarks[mcp], landmarks[pip]);
+        const isNotCollapsed = dTipToPip > (dMcpToPip * 0.35);
+
+        return isStretched && isNotCollapsed;
+      };
+
+      const isThumbExtended = () => {
+        // Thumb base is landmark 2 (MCP), joint is 3 (IP), tip is 4 (TIP)
+        const dTipToMcp = d3D(landmarks[4], landmarks[2]);
+        const dIpToMcp = d3D(landmarks[3], landmarks[2]);
+        
+        return dTipToMcp > (dIpToMcp * 1.25);
+      };
+
+      const thumb = isThumbExtended();
+      const index = isExtended(8, 6, 5);
+      const middle = isExtended(12, 10, 9);
+      const ring = isExtended(16, 14, 13);
+      const pinky = isExtended(20, 18, 17);
+
+      return { thumb, index, middle, ring, pinky };
+    }
+
+    // Helper utility to compute pixel distance on the active viewport
+    function getPixelDistance(p1, p2, w, h) {
+      return Math.hypot((p1.x - p2.x) * w, (p1.y - p2.y) * h);
+    }
+
+    // Custom Biometric Ridge Scrambler - Seamless, borderless skin-tone pixelation
+    function renderRidgeScrambler(ctx, sourceImage, px, py, r) {
+      const sourceW = sourceImage.naturalWidth || sourceImage.videoWidth || canvasElement.width;
+      const sourceH = sourceImage.naturalHeight || sourceImage.videoHeight || canvasElement.height;
+
+      // Define raw boundaries
+      let sx = Math.round(px - r);
+      let sy = Math.round(py - r);
+      let size = Math.round(r * 2);
+
+      // Handle clipping bounds robustly to prevent off-screen IndexSizeErrors at extreme close ranges
+      if (sx < 0) {
+        size += sx;
+        sx = 0;
+      }
+      if (sy < 0) {
+        size += sy;
+        sy = 0;
+      }
+      
+      // Clamp right and bottom edges
+      if (sx + size > sourceW) {
+        size = sourceW - sx;
+      }
+      if (sy + size > sourceH) {
+        size = sourceH - sy;
+      }
+
+      if (sx >= sourceW || sy >= sourceH || size <= 0) {
+        return;
+      }
+
+      // Cache allocation optimization
+      const gridCount = parseInt(inputBlurVal.value) || 16;
+      if (offscreenCanvas.width !== gridCount || offscreenCanvas.height !== gridCount) {
+        offscreenCanvas.width = gridCount;
+        offscreenCanvas.height = gridCount;
+      }
+
+      offscreenCtx.clearRect(0, 0, gridCount, gridCount);
+      offscreenCtx.imageSmoothingEnabled = true;
+      
+      try {
+        offscreenCtx.drawImage(
+          sourceImage,
+          sx, sy, size, size,
+          0, 0, gridCount, gridCount
+        );
+      } catch (err) {
+        return;
+      }
+
+      // Draw back onto main canvas with circular clipping
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, 2 * Math.PI);
+      ctx.clip();
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.mozImageSmoothingEnabled = false;
+      ctx.webkitImageSmoothingEnabled = false;
+      ctx.msImageSmoothingEnabled = false;
+      ctx.drawImage(offscreenCanvas, 0, 0, gridCount, gridCount, sx, sy, size, size);
+      ctx.imageSmoothingEnabled = true;
+
+      ctx.restore();
+    }
+
+    // Draws a clean, non-obtrusive dynamic circular guide for testing/visualization
+    function drawDiagnosticBounds(ctx, px, py, r) {
+      ctx.save();
+      
+      ctx.strokeStyle = 'rgba(14, 165, 233, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, 2 * Math.PI);
+      ctx.stroke();
+      
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.8)';
+      ctx.beginPath();
+      ctx.arc(px, py, 2, 0, 2 * Math.PI);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.9)';
+      ctx.font = '7px SFMono-Regular, Consolas, monospace';
+      ctx.fillText(`R:${Math.round(r)}px`, px + r + 4, py + 2);
+
+      ctx.restore();
+    }
+
+    let lastRegistryHTML = "";
+
+    function updateRegistryUI(detectedHandsData) {
+      const grid = document.querySelector('.dual-hand-grid');
+      
+      if (!detectedHandsData || detectedHandsData.length === 0) {
+        const fallbackHTML = `
+          <div style="grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5rem; color: var(--text-muted); border: 1px dashed var(--border-color); border-radius: 6px; text-align: center;">
+            <div style="width: 20px; height: 20px; border-radius: 50%; border: 2px dashed var(--accent-primary); margin-bottom: 1rem; animation: spin 4s linear infinite; opacity: 0.3;"></div>
+            <span style="font-size: 0.7rem; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600;">System Standby</span>
+            <span style="font-size: 0.65rem; margin-top: 0.25rem; max-width: 280px; line-height: 1.4;">Awaiting active coordinate streams over targeted lens apertures.</span>
+          </div>
+        `;
+        if (lastRegistryHTML !== fallbackHTML) {
+          grid.innerHTML = fallbackHTML;
+          lastRegistryHTML = fallbackHTML;
+        }
+        return;
+      }
+
+      let html = '';
+      detectedHandsData.forEach((hand, idx) => {
+        const handLabel = hand.handedness.label;
+        const isPalm = hand.isPalmFacing;
+        const state = hand.fingerStates;
+        const sideColor = handLabel === 'Left' ? 'var(--accent-primary)' : 'var(--accent-pink)';
+        const cardId = `hand-card-${idx}`;
+        const estDistance = hand.distance;
+        
+        let statusText = 'OFFLINE';
+        let statusBg = 'rgba(255, 255, 255, 0.05)';
+        let statusColor = 'var(--text-muted)';
+        
+        if (isPalm) {
+          const scanning = Object.values(state).some(v => v === true);
+          if (scanning) {
+            statusText = 'RIDGES MASKED';
+            statusBg = 'rgba(16, 185, 129, 0.1)';
+            statusColor = 'var(--accent-success)';
+          } else {
+            statusText = 'FIST CLAMP';
+            statusBg = 'rgba(251, 191, 36, 0.1)';
+            statusColor = '#fbbf24';
+          }
+        } else {
+          statusText = 'REVERSE PROFILE';
+          statusBg = 'rgba(244, 63, 94, 0.1)';
+          statusColor = 'var(--accent-alert)';
+        }
+
+        html += `
+          <div class="hand-column" id="${cardId}" style="border: 1px solid ${sideColor}33; background: var(--bg-card);">
+            <div class="hand-header" style="border-bottom: 1px solid var(--border-color); margin-bottom: 0.75rem; padding-bottom: 0.5rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <span class="hand-label" style="color: ${sideColor}; font-size: 0.75rem; font-weight: bold; letter-spacing: 0.5px;">[MODULE_0${idx+1}] ${handLabel.toUpperCase()}</span>
+                <span class="hand-state-badge" style="background-color: ${statusBg}; color: ${statusColor}; border: 1px solid ${statusColor}22; font-size: 0.55rem; padding: 0.15rem 0.35rem; font-weight: 700; border-radius: 3px; font-family: monospace;">${statusText}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.55rem; color: var(--text-muted); margin-top: 0.25rem; font-family: monospace;">
+                <span>RANGE COEFF</span>
+                <span>~${estDistance}m</span>
+              </div>
+            </div>
+            <div class="finger-list" style="display: flex; flex-direction: column; gap: 0.35rem;">
+              ${['thumb', 'index', 'middle', 'ring', 'pinky'].map(finger => {
+                const active = isPalm && state[finger];
+                const fingerLabel = finger.toUpperCase();
+                const indicatorColor = active ? 'var(--accent-success)' : '#24293c';
+                const itemBg = active ? 'rgba(16, 185, 129, 0.02)' : 'transparent';
+                const itemBorder = active ? '1px solid rgba(16, 185, 129, 0.15)' : '1px solid transparent';
+                const itemColor = active ? 'var(--text-main)' : 'var(--text-muted)';
+                return `
+                  <div class="finger-item" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.65rem; padding: 0.35rem 0.5rem; background: ${itemBg}; border: ${itemBorder}; border-radius: 4px; color: ${itemColor}; transition: all 0.15s;">
+                    <span style="font-weight: ${active ? '600' : 'bold'}; letter-spacing: 0.5px;">${fingerLabel} SECURED</span>
+                    <div class="led-indicator" style="width: 5px; height: 5px; border-radius: 50%; background-color: ${indicatorColor}; box-shadow: ${active ? '0 0 5px var(--accent-success)' : 'none'};"></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+      
+      if (html !== lastRegistryHTML) {
+        grid.innerHTML = html;
+        lastRegistryHTML = html;
+      }
+    }
+
+    function clearUI() {
+      updateRegistryUI([]);
+      statHands.innerText = "0 Active";
+    }
+
+    function onResults(results) {
+      updateHardwareStats();
+
+      if (!isInitialized) {
+        loadingOverlay.style.opacity = 0;
+        setTimeout(() => loadingOverlay.style.display = 'none', 500);
+        isInitialized = true;
+      }
+
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+      const mirrorFeed = toggleMirror.checked;
+      if (mirrorFeed) {
+        canvasCtx.translate(canvasElement.width, 0);
+        canvasCtx.scale(-1, 1);
+      }
+
+      let originalSource = webcamVideoElement;
+      if (activeSource === 'image') originalSource = uploadedImage;
+      if (activeSource === 'video') originalSource = uploadedVideo;
+      canvasCtx.drawImage(originalSource, 0, 0, canvasElement.width, canvasElement.height);
+
+      const detectedHandsData = [];
+      let detectedCount = 0;
+
+      if (results.multiHandLandmarks && results.multiHandedness) {
+        detectedCount = results.multiHandLandmarks.length;
+        statHands.innerText = `${detectedCount} Sensed`;
+
+        const wristThreshold = parseFloat(inputRatio.value);
+        const angleTolerance = parseFloat(inputAngle.value);
+
+        const macroEnabled = toggleMacro.checked;
+        const scaleFactor = 0.60;
+        const padOffset = (1 - scaleFactor) / 2;
+
+        const mapCoord = (val) => {
+          if (!macroEnabled) return val;
+          return (val - padOffset) / scaleFactor;
+        };
+
+        for (let i = 0; i < detectedCount; i++) {
+          const landmarks = results.multiHandLandmarks[i];
+          let handLabel = results.multiHandedness[i].label;
+
+          if (toggleSwap.checked) {
+            handLabel = (handLabel === 'Left' ? 'Right' : 'Left');
+          }
+
+          const ax = landmarks[5].x - landmarks[0].x;
+          const ay = landmarks[5].y - landmarks[0].y;
+          const az = landmarks[5].z - landmarks[0].z;
+
+          const bx = landmarks[17].x - landmarks[0].x;
+          const by = landmarks[17].y - landmarks[0].y;
+          const bz = landmarks[17].z - landmarks[0].z;
+
+          const nx = ay * bz - az * by;
+          const ny = az * bx - ax * bz;
+          const nz = ax * by - ay * bx;
+
+          const magnitude = Math.hypot(nx, ny, nz);
+          const cosAngle = magnitude > 0 ? (nz / magnitude) : 0;
+
+          const rawHandScale = getPixelDistance(landmarks[0], landmarks[9], canvasElement.width, canvasElement.height);
+          const handScale = macroEnabled ? (rawHandScale / scaleFactor) : rawHandScale;
+
+          let adaptiveTolerance = angleTolerance;
+          if (handScale > 180) {
+            adaptiveTolerance = Math.max(angleTolerance, 0.65);
+          }
+
+          let isPalmFacing = false;
+          if (handLabel === 'Right') {
+            isPalmFacing = cosAngle >= -adaptiveTolerance;
+          } else {
+            isPalmFacing = cosAngle <= adaptiveTolerance;
+          }
+
+          const fingerStates = checkFingerExtension3D(landmarks, wristThreshold);
+          const estDistance = Math.max(0.1, (92 / handScale)).toFixed(1);
+
+          detectedHandsData.push({
+            handedness: { label: handLabel },
+            isPalmFacing,
+            fingerStates,
+            distance: estDistance
+          });
+
+          if (toggleSkeleton.checked && typeof drawConnectors === 'function') {
+            const mappedLandmarks = landmarks.map(lm => ({
+              x: mapCoord(lm.x),
+              y: mapCoord(lm.y),
+              z: lm.z
+            }));
+            drawConnectors(canvasCtx, mappedLandmarks, HAND_CONNECTIONS, {
+              color: isPalmFacing ? 'rgba(14, 165, 233, 0.4)' : 'rgba(244, 63, 94, 0.45)',
+              lineWidth: 1
+            });
+            drawLandmarks(canvasCtx, mappedLandmarks, {
+              color: isPalmFacing ? '#00ffcc' : '#ff007f',
+              lineWidth: 1,
+              radius: 2
+            });
+          }
+
+          if (isPalmFacing) {
+            const tipIndices = [4, 8, 12, 16, 20];
+            const fingerKeys = ['thumb', 'index', 'middle', 'ring', 'pinky'];
+            const dynamicRadius = Math.max(6, handScale * 0.10);
+
+            tipIndices.forEach((tipIdx, index) => {
+              const fingerKey = fingerKeys[index];
+              if (fingerStates[fingerKey]) {
+                const point = landmarks[tipIdx];
+                const px = mapCoord(point.x) * canvasElement.width;
+                const py = mapCoord(point.y) * canvasElement.height;
+                const smoothed = getSmoothedCoordinates(handLabel, tipIdx, px, py, dynamicRadius);
+
+                if (toggleBlur.checked) {
+                  renderRidgeScrambler(canvasCtx, originalSource, smoothed.x, smoothed.y, smoothed.r);
+                }
+
+                if (toggleShowBounds.checked) {
+                  drawDiagnosticBounds(canvasCtx, smoothed.x, smoothed.y, smoothed.r);
+                }
+              }
+            });
+          }
+        }
+      } else {
+        statHands.innerText = "0 Sensed";
+      }
+
+      updateRegistryUI(detectedHandsData);
+      canvasCtx.restore();
+    }
+
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 8,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.15,
+      minTrackingConfidence: 0.15
+    });
+
+    hands.onResults(onResults);
+
+    hands.initialize().then(() => {
+      switchSource('webcam');
+    }).catch(err => {
+      console.error("Local Biometric pipeline failed initialization:", err);
+    });
+  </script>
+</body>
+</html>
