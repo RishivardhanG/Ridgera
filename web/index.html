@@ -1098,19 +1098,23 @@
               const jx = joint.x * canvas.width;
               const jy = joint.y * canvas.height;
 
-              // Volar cushion pad center: 55% from nail apex towards distal joint
-              const px = tx * 0.55 + jx * 0.45;
-              const py = ty * 0.55 + jy * 0.45;
-
-              // Volar cushion radius: covers full fingerprint contact area (65% of tip-to-joint length)
               const distToJoint = Math.hypot(tx - jx, ty - jy);
-              const radius = Math.max(12, Math.round(distToJoint * 0.65));
+              const radius = Math.max(12, Math.round(distToJoint * 0.60));
 
-              renderRidgeScrambler(ctx, px, py, radius, strategySelect.value);
+              // Dual-anchor capsule: covers upper apex and lower volar cushion with zero gap
+              const anchors = [
+                [tx, ty],                                       // 1. Tip apex (upper part)
+                [tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45] // 2. Volar cushion (lower contact pad)
+              ];
+
+              anchors.forEach(([ax, ay]) => {
+                renderRidgeScrambler(ctx, ax, ay, radius, strategySelect.value);
+              });
               protectedCount++;
 
               if (toggleBounds.checked) {
-                drawSubtleRing(ctx, px, py, radius);
+                drawSubtleRing(ctx, tx, ty, radius);
+                drawSubtleRing(ctx, tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45, radius);
               }
             });
           }

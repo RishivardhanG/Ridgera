@@ -184,29 +184,34 @@ class MediaPipeDetector:
                         tx, ty = tip_pt.x * w, tip_pt.y * h
                         jx, jy = joint_pt.x * w, joint_pt.y * h
 
-                        # Volar cushion pad center: 55% from nail apex towards distal joint
-                        px = int(np.clip(tx * 0.55 + jx * 0.45, 0, w - 1))
-                        py = int(np.clip(ty * 0.55 + jy * 0.45, 0, h - 1))
-
-                        # Volar cushion radius: covers full fingerprint contact area
                         dist_joint = math.hypot(tx - jx, ty - jy)
-                        r = int(max(12, min(95, dist_joint * 0.65)))
+                        r = int(max(12, min(95, dist_joint * 0.60)))
 
-                        bx = max(0, px - r)
-                        by = max(0, py - r)
-                        bw = min(w - bx, 2 * r)
-                        bh = min(h - by, 2 * r)
+                        # Dual-anchor capsule coverage: tip apex (upper part) + volar cushion (lower contact pad)
+                        anchors = [
+                            (tx, ty),                                       # 1. Tip apex (upper part)
+                            (tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45), # 2. Volar cushion (lower contact pad)
+                        ]
 
-                        region = FingertipRegion(
-                            center=(px, py),
-                            radius=r,
-                            bbox=(bx, by, bw, bh),
-                            confidence=0.96,
-                            frame_index=frame_index,
-                            finger_index=f_idx,
-                            hand_index=h_idx,
-                        )
-                        hand_regions.append(region)
+                        for ax, ay in anchors:
+                            px = int(np.clip(ax, 0, w - 1))
+                            py = int(np.clip(ay, 0, h - 1))
+
+                            bx = max(0, px - r)
+                            by = max(0, py - r)
+                            bw = min(w - bx, 2 * r)
+                            bh = min(h - by, 2 * r)
+
+                            region = FingertipRegion(
+                                center=(px, py),
+                                radius=r,
+                                bbox=(bx, by, bw, bh),
+                                confidence=0.96,
+                                frame_index=frame_index,
+                                finger_index=f_idx,
+                                hand_index=h_idx,
+                            )
+                            hand_regions.append(region)
 
             regions.extend(hand_regions)
             hand_records.append({
