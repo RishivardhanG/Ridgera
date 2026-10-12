@@ -23,6 +23,11 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 - `docs/SESSION_HANDOFF.md` — Session handoff document (T0)
 - `.agents/skills/ridgera-task-executor/SKILL.md` — Workspace-specific task-executor skill (post-T0)
 - Public GitHub distribution & reproducible setup requirements across all documentation files
+- `pyproject.toml` — Standard PEP 517/621 packaging and project metadata (T1)
+- `requirements.txt` — Core runtime and test dependencies specification (T1)
+- `.github/workflows/ci.yml` — Multi-platform automated CI matrix workflow (T1)
+- `src/ridgera/` — Base Python package structure, configuration, data classes, and CLI entry point (T1)
+- `tests/` — Test directory with `conftest.py` fixtures and `test_smoke.py` suite (T1)
 
 ### Fixed
 - `TODO.md` — T0 status corrected to `IN PROGRESS`; skill subtask T0.12b added (post-T0 validation)

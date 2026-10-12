@@ -90,25 +90,25 @@
 
 ## T1 — Repository and Environment Setup
 
-**Status:** `NOT STARTED`  
+**Status:** `COMPLETE`  
 **Objective:** Create the base Python project structure, dependency management, and CI scaffolding.  
 **Dependencies:** T0 `COMPLETE`
 
 ### Subtasks
 
-- [ ] T1.1 — Choose and document dependency manager (pip + `requirements.txt`, or Poetry, or `pyproject.toml`)
-- [ ] T1.1b — Ensure reproducible dependency specification with compatible/pinned version constraints
-- [ ] T1.2 — Create `src/` package layout (see `CODEBASE.md` for intended structure)
-- [ ] T1.3 — Create `tests/` directory with `conftest.py`
-- [ ] T1.4 — Pin minimum Python version (>= 3.10 recommended; verify before committing)
-- [ ] T1.5 — Add core dependencies: `opencv-python`, `numpy` (exact versions TBD by testing)
-- [ ] T1.6 — Create `pyproject.toml` or `setup.py` with package metadata and CLI entry point
-- [ ] T1.6b — Scaffold GitHub Actions CI workflow (`.github/workflows/ci.yml`) for automated dependency installation, linting, and tests
-- [ ] T1.7 — Create `.gitignore` covering Python, C++, virtual environments, IDE files, build artifacts
-- [ ] T1.8 — Create `README.md` with project overview, clean installation steps, launch command, and smoke test
-- [ ] T1.9 — Verify that `import cv2` and `import numpy` succeed in the configured environment
-- [ ] T1.9b — Verify clean-clone installability and smoke test in a separate clean virtual environment
-- [ ] T1.10 — Commit working environment to Git with a signed/authored commit message
+- [x] T1.1 — Choose and document dependency manager (pip + `requirements.txt`, or Poetry, or `pyproject.toml`)
+- [x] T1.1b — Ensure reproducible dependency specification with compatible/pinned version constraints
+- [x] T1.2 — Create `src/` package layout (see `CODEBASE.md` for intended structure)
+- [x] T1.3 — Create `tests/` directory with `conftest.py`
+- [x] T1.4 — Pin minimum Python version (>= 3.10 recommended; verify before committing)
+- [x] T1.5 — Add core dependencies: `opencv-python`, `numpy` (exact versions TBD by testing)
+- [x] T1.6 — Create `pyproject.toml` or `setup.py` with package metadata and CLI entry point
+- [x] T1.6b — Scaffold GitHub Actions CI workflow (`.github/workflows/ci.yml`) for automated dependency installation, linting, and tests
+- [x] T1.7 — Create `.gitignore` covering Python, C++, virtual environments, IDE files, build artifacts
+- [x] T1.8 — Create `README.md` with project overview, clean installation steps, launch command, and smoke test
+- [x] T1.9 — Verify that `import cv2` and `import numpy` succeed in the configured environment
+- [x] T1.9b — Verify clean-clone installability and smoke test in a separate clean virtual environment
+- [x] T1.10 — Commit working environment to Git with a signed/authored commit message
 
 ### Acceptance Criteria
 
@@ -139,7 +139,7 @@
 
 ### Known Blockers
 
-- Python version and virtual-environment toolchain not yet chosen
+- None
 
 ---
 

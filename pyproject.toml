@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ridgera"
+version = "0.1.0.dev0"
+description = "Open-source, cross-platform fingerprint privacy protection system"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "OSI-Approved (TBD)" }
+authors = [
+    { name = "Ridgera Contributors" }
+]
+keywords = ["privacy", "fingerprint", "computer-vision", "opencv", "virtual-camera"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "Topic :: Security",
+    "Topic :: Multimedia :: Video :: Capture",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "numpy>=1.26.0,<3.0.0",
+    "opencv-python>=4.8.0.76,<5.0.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0,<9.0.0",
+]
+
+[project.scripts]
+ridgera = "ridgera.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

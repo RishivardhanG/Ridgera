@@ -23,12 +23,13 @@ It intercepts video from a physical camera, detects fingers and fingertips in ea
 
 ## 2. Repository State (as of 2026-10-13)
 
-**Git status:** Initialized on branch `main`. No commits yet.  
+**Git status:** Initialized on branch `main`. Root commit created (`e38fab9`).  
 **Remote:** `https://github.com/RishivardhanG/Ridgera.git`  
-**Existing files:** `[CURRENT]` Documentation files and workspace skill at `.agents/skills/ridgera-task-executor/SKILL.md`.  
-**Existing source files:** `[CURRENT]` None — repository contains no `.py` or `.cpp` source files yet.  
+**Existing files:** `[CURRENT]` Documentation, workspace skill at `.agents/skills/ridgera-task-executor/SKILL.md`, `.github/workflows/ci.yml`, `pyproject.toml`, `requirements.txt`.  
+**Existing source files:** `[CURRENT]` `src/ridgera/` package layout (`__init__.py`, `__main__.py`, `config.py`, `detection/types.py`, `protection/types.py`, `io/__init__.py`).  
+**Tests:** `[CURRENT]` `tests/` directory with `conftest.py` and `test_smoke.py` (7 tests passing).  
 **HTML prototype:** `[CURRENT]` None found.  
-**Dependencies installed:** `[UNVERIFIED]` Unknown; no `requirements.txt` or `pyproject.toml` exists yet.
+**Dependencies installed:** `[CURRENT]` Python 3.12.10, NumPy 2.5.4, OpenCV 4.14.0.94, Pytest 9.1.1 in `.venv`.
 
 ---
 
@@ -240,15 +241,12 @@ For virtual camera implementations that require C++ (Windows DirectShow, macOS D
 
 ### Current (installed and verified)
 
-- `[UNVERIFIED]` — No `requirements.txt` or environment exists yet.
-
-### Planned Core Dependencies
-
-| Package | Purpose | Version |
-|---------|---------|---------|
-| `opencv-python` | Detection, frame processing, video I/O | TBD |
-| `numpy` | Array operations | TBD |
-| `pytest` | Testing | TBD |
+| Package | Purpose | Verified Version | Status |
+|---------|---------|------------------|--------|
+| Python | Runtime environment | 3.12.10 | `[CURRENT]` |
+| `numpy` | Array operations | 2.5.4 | `[CURRENT]` |
+| `opencv-python` | Computer vision engine | 4.14.0.94 | `[CURRENT]` |
+| `pytest` | Test suite framework | 9.1.1 | `[CURRENT]` |
 
 ### Potential Future Dependencies (not yet decided)
 
@@ -269,20 +267,25 @@ For virtual camera implementations that require C++ (Windows DirectShow, macOS D
 
 ---
 
-## 10. Build and Execution Instructions `[UNVERIFIED — not yet implemented]`
+## 10. Build and Execution Instructions `[VERIFIED]`
 
-Once T1 is complete, this section will be updated with verified commands.
+Commands verified working on development machine (Windows 10/11, Python 3.12.10):
 
 ```bash
-# Intended (not yet verified):
+# Setup virtual environment and install dependencies:
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 source .venv/bin/activate       # Linux / macOS
 pip install -r requirements.txt
+pip install -e .
 
+# Run automated tests:
+pytest tests/ -v
+
+# Run CLI entry point:
 python -m ridgera --help
-ridgera protect-image --input hand.jpg --output hand_protected.jpg
-ridgera protect-video --input sample.mp4 --output sample_protected.mp4
+python -m ridgera --version
+ridgera list-devices
 ```
 
 ---

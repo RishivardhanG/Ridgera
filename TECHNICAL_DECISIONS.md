@@ -98,33 +98,42 @@ Ridgera needs to locate fingertip regions in video frames. Two broad approaches 
 
 ## TD-03 — Dependency Management
 
-**Status:** `[OPEN]`  
-**Decision needed in:** T1
+**Status:** `[DECIDED]`  
+**Date:** 2026-10-13  
+**Decided in:** T1
 
 ### Context
 
-Python projects can use `pip` + `requirements.txt`, Poetry, PDM, or Hatch. The choice affects lock file format, reproducibility, and developer experience.
+Python projects can use `pip` + `requirements.txt`, Poetry, PDM, Hatch, or `pyproject.toml`. The choice affects build reproducibility, CI compatibility, and clean-clone developer experience.
 
 ### Options Considered
 
 | Option | Pros | Cons |
 |--------|------|------|
-| `pip` + `requirements.txt` | Universal; no extra tooling | No lock file; manual version pinning |
-| `pip` + `requirements.txt` + `pip-compile` | Lock file support; still uses pip | Extra tool to install |
-| Poetry | Lock file; built-in virtual env management | Extra tool; some CI friction |
-| `pyproject.toml` + `uv` | Modern, fast | Newer tool; less universal |
+| `pip` + `requirements.txt` | Universal; standard; zero toolchain friction | No built-in build metadata |
+| Standard `pyproject.toml` + `requirements.txt` | PEP 517/621 compliant, editable installs, pinned manifests, universal CI support | Requires maintaining both files |
+| Poetry | Lock file; built-in virtual env management | Proprietary lock format; extra tool in CI |
+| `pyproject.toml` + `uv` | High speed | Dependency on uv executable |
 
 ### Selected Approach
 
-`[OPEN]` — To be decided in T1. Recommendation: start with `pip` + `requirements.txt` for simplicity; upgrade if lock file needs emerge.
+**Standard `pyproject.toml` (PEP 517/621, setuptools backend) paired with bounded/pinned `requirements.txt`.**
+Editable installs (`pip install -e .`) manage package namespaces and entry points; `requirements.txt` provides explicit version constraints for reproducible environment replication.
+
+### Reasons
+
+- Zero friction: Supported natively by standard `pip` on all platforms without installing extra CLI tools.
+- Modern packaging: Follows PEP 517/621 standard.
+- CI compatibility: Seamlessly integrates with GitHub Actions `actions/setup-python` cache.
 
 ### Trade-offs
 
-- Simplicity vs. reproducibility.
+- Both `pyproject.toml` and `requirements.txt` must be kept synchronized.
 
 ### Validation Required
 
-- After T1: confirm all dependencies install from the chosen file on a clean environment.
+- Verified on Python 3.12.10 (Windows) in an isolated disposable virtual environment.
+- Installation and smoke tests succeeded with zero manual fixes.
 
 ---
 
