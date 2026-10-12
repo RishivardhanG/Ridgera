@@ -63,7 +63,7 @@ class ProtectionPipeline:
         alpha = self.mask_generator.generate_mask(frame.shape, regions)
 
         # 2. Produce scrambled transformation
-        scrambled = self.scrambler.scramble(frame, strategy=active_strategy)
+        scrambled = self.scrambler.scramble(frame, strategy=active_strategy, regions=regions)
 
         # 3. Alpha-blend scrambled pixels into the frame strictly inside the mask
         output = frame.copy()

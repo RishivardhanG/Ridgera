@@ -871,10 +871,14 @@
 
       // Terminate running streams
       stopWebcam();
-      uploadedVideo.pause();
-      uploadedVideo.src = "";
-      uploadedImage.src = "";
-      videoControls.style.display = 'none';
+      if (newSource !== 'video') {
+        uploadedVideo.pause();
+        uploadedVideo.src = "";
+        videoControls.style.display = 'none';
+      }
+      if (newSource !== 'image') {
+        uploadedImage.src = "";
+      }
       
       // Stop and clear previous recordings
       stopCanvasRecording();
@@ -947,6 +951,7 @@
     imagePicker.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file) {
+        if (activeSource !== 'image') switchSource('image');
         const url = URL.createObjectURL(file);
         uploadedImage.src = url;
         document.getElementById('image-file-name').innerText = file.name;
@@ -960,6 +965,7 @@
     videoPicker.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file) {
+        if (activeSource !== 'video') switchSource('video');
         const url = URL.createObjectURL(file);
         uploadedVideo.src = url;
         document.getElementById('video-file-name').innerText = file.name;
@@ -1294,35 +1300,56 @@
       const data = imgData.data;
       const copy = new Uint8ClampedArray(data); // Source snapshot for remapping
 
-      const rSq = r * r;
+      const rCore = r * 0.65;
+      const rCoreSq = rCore * rCore;
       const cx = px - sx;
       const cy = py - sy;
-      const freq = 0.25;
-      const intensity = 0.55;
+      const freq = 0.22;
+      const intensity = 0.30;
 
       for (let y = 0; y < size; y++) {
         const dyCenter = y - cy;
         for (let x = 0; x < size; x++) {
           const dxCenter = x - cx;
           const distSq = dxCenter * dxCenter + dyCenter * dyCenter;
-          if (distSq > rSq) continue; // Outside circular boundary
+          // Beyond inner 65% core cushion, keep pixels 100% untouched (zero boundary warp)
+          if (distSq >= rCoreSq) continue;
 
-          // Smooth Gaussian-like feathering envelope centered on core print
-          const distRatio = Math.sqrt(distSq) / r;
-          const weight = Math.max(0.0, 1.0 - distRatio * distRatio);
+          // Smooth quartic C1-continuous envelope: 1.0 at center, 0.0 at rCore
+          const distRatio = Math.sqrt(distSq) / rCore;
+          const weight = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
 
           // Sub-pixel micro-phase displacement (imperceptible to human eye, breaks ridge minutiae)
           const dX = intensity * weight * Math.sin(2 * Math.PI * freq * y + 0.35);
           const dY = intensity * 0.55 * weight * Math.cos(2 * Math.PI * freq * x + 0.65);
 
-          const srcX = Math.min(size - 1, Math.max(0, Math.round(x + dX)));
-          const srcY = Math.min(size - 1, Math.max(0, Math.round(y + dY)));
-          const srcIdx = (srcY * size + srcX) * 4;
+          // Bilinear interpolation for smooth sub-pixel resampling
+          const fx = x + dX;
+          const fy = y + dY;
+          const x0 = Math.max(0, Math.min(size - 1, Math.floor(fx)));
+          const y0 = Math.max(0, Math.min(size - 1, Math.floor(fy)));
+          const x1 = Math.max(0, Math.min(size - 1, x0 + 1));
+          const y1 = Math.max(0, Math.min(size - 1, y0 + 1));
+
+          const wx1 = fx - x0;
+          const wx0 = 1.0 - wx1;
+          const wy1 = fy - y0;
+          const wy0 = 1.0 - wy1;
+
+          const w00 = wx0 * wy0;
+          const w10 = wx1 * wy0;
+          const w01 = wx0 * wy1;
+          const w11 = wx1 * wy1;
+
+          const idx00 = (y0 * size + x0) * 4;
+          const idx10 = (y0 * size + x1) * 4;
+          const idx01 = (y1 * size + x0) * 4;
+          const idx11 = (y1 * size + x1) * 4;
           const dstIdx = (y * size + x) * 4;
 
-          data[dstIdx] = copy[srcIdx];
-          data[dstIdx + 1] = copy[srcIdx + 1];
-          data[dstIdx + 2] = copy[srcIdx + 2];
+          data[dstIdx] = Math.round(w00 * copy[idx00] + w10 * copy[idx10] + w01 * copy[idx01] + w11 * copy[idx11]);
+          data[dstIdx + 1] = Math.round(w00 * copy[idx00 + 1] + w10 * copy[idx10 + 1] + w01 * copy[idx01 + 1] + w11 * copy[idx11 + 1]);
+          data[dstIdx + 2] = Math.round(w00 * copy[idx00 + 2] + w10 * copy[idx10 + 2] + w01 * copy[idx01 + 2] + w11 * copy[idx11 + 2]);
         }
       }
 

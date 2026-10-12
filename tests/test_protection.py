@@ -243,3 +243,28 @@ def test_protection_latency_benchmark(textured_test_frame):
     avg_ms = float(np.mean(latencies))
     assert avg_ms < 10.0  # Must be well under 10 ms
     print(f"\nMeasured protection latency: {avg_ms:.3f} ms for 5 regions")
+
+
+def test_disrupt_zero_boundary_displacement(textured_test_frame, single_test_region):
+    """Verify disrupt strategy guarantees 0.0 displacement at perimeter and background."""
+    config = ProtectionConfig(strategy="disrupt", disrupt_intensity=0.30, disrupt_frequency=0.22)
+    pipeline = ProtectionPipeline(config)
+
+    protected, result = pipeline.protect(textured_test_frame, [single_test_region])
+    assert result.modified_regions_count == 1
+
+    cx, cy = single_test_region.center
+    r = single_test_region.radius
+    r_core = r * 0.65
+
+    y_coords, x_coords = np.ogrid[:200, :200]
+    dists = np.hypot(x_coords - cx, y_coords - cy)
+
+    # Perimeter and background pixels (distance >= r_core) must be 100% byte-identical
+    outside_core = dists >= r_core
+    assert np.array_equal(protected[outside_core], textured_test_frame[outside_core])
+
+    # Inner core pixels (distance < r_core * 0.7) should be perturbed
+    inside_core = dists < (r_core * 0.7)
+    assert not np.array_equal(protected[inside_core], textured_test_frame[inside_core])
+

@@ -64,11 +64,11 @@ class ProtectionConfig:
     noise_intensity: float = 40.0
 
     # Adversarial ridge disruption sub-pixel micro-displacement intensity in pixels
-    # Kept subtle (0.4 - 0.7 px) so skin texture remains 100% natural and unblurred to naked eyes
-    disrupt_intensity: float = 0.55
+    # Kept ultra-subtle (0.28 - 0.32 px) so skin texture remains 100% natural, crisp, and imperceptible to naked eyes
+    disrupt_intensity: float = 0.30
 
     # Ridge disruption spatial wave frequency in cycles/pixel
-    disrupt_frequency: float = 0.25
+    disrupt_frequency: float = 0.22
 
     # Additive micro-ridge amplitude (0.0 keeps pure sub-pixel phase shifts with zero grid lines)
     disrupt_ridge_amp: float = 0.0
