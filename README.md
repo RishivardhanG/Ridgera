@@ -85,6 +85,7 @@ pytest tests/ -v
 
 | Document | Purpose |
 |----------|---------|
+| [PROGRESS.md](PROGRESS.md) | High-level completion dashboard and user to-do list |
 | [TODO.md](TODO.md) | Authoritative task tracking and acceptance criteria (T0–T22) |
 | [CODEBASE.md](CODEBASE.md) | Central technical reference and architecture details |
 | [ROADMAP.md](ROADMAP.md) | High-level phase, milestone, and dependency plan |
