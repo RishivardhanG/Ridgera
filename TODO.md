@@ -1,0 +1,830 @@
+# Ridgera — Task Management
+
+**Last updated:** 2026-10-12  
+**Project:** Ridgera — Fingerprint Privacy Protection  
+**Protocol:** Read `CODEBASE.md` and this file before executing any task. Execute only the task explicitly authorized by the project owner. Stop after completion and wait for the next instruction.
+
+---
+
+## Task Status Reference
+
+| Symbol | Meaning |
+|--------|---------|
+| `NOT STARTED` | Work has not begun |
+| `IN PROGRESS` | Actively being worked on |
+| `BLOCKED` | Cannot proceed — blocker documented |
+| `IMPLEMENTED` | Code written; tests not yet run |
+| `TESTING` | Tests running or being written |
+| `VERIFIED` | All acceptance criteria confirmed |
+| `COMPLETE` | Merged, documented, session handoff updated |
+
+---
+
+## Phase Overview
+
+| Phase | Task(s) | Description |
+|-------|---------|-------------|
+| 0 | T0 | Workspace audit and project setup |
+| 1 | T1–T3 | Non-AI OpenCV detection and protection engine |
+| 2 | T4–T5 | Image and video processing |
+| 3 | T6 | Detection and protection evaluation |
+| 4 | T7–T9 | Windows application and virtual camera |
+| 5 | T10–T11 | Linux virtual camera |
+| 6 | T12–T13 | macOS virtual camera |
+| 7 | T14–T16 | AI dataset, training, and model integration |
+| 8 | T17 | C++ optimization |
+| 9 | T18 | Browser / mobile integrations (if approved) |
+| 10 | T19–T22 | Testing, security, documentation, OSS release |
+
+---
+
+## T0 — Workspace Audit and Project Setup
+
+**Status:** `COMPLETE`  
+**Objective:** Establish repository structure, documentation, and development protocols.  
+**Dependencies:** None
+
+### Subtasks
+
+- [x] T0.1 — Inspect existing workspace and record findings
+- [x] T0.2 — Create `TODO.md`
+- [x] T0.3 — Create `CODEBASE.md`
+- [x] T0.4 — Create `ROADMAP.md`
+- [x] T0.5 — Create `PROJECT_SPEC.md`
+- [x] T0.6 — Create `TECHNICAL_DECISIONS.md`
+- [x] T0.7 — Create `TESTING.md`
+- [x] T0.8 — Create `CONTRIBUTING.md`
+- [x] T0.9 — Create `CHANGELOG.md`
+- [x] T0.10 — Create `docs/AI_MODEL_PLAN.md`
+- [x] T0.11 — Create `docs/PLATFORM_SUPPORT.md`
+- [x] T0.12 — Create `docs/SESSION_HANDOFF.md`
+- [x] T0.12b — Create `.agents/skills/ridgera-task-executor/SKILL.md` (workspace skill)
+- [x] T0.13 — Create `.gitignore` appropriate for Python/C++ project
+- [x] T0.14 — Create `README.md` with project overview
+- [x] T0.15 — Perform initial Git commit of documentation skeleton
+
+### Acceptance Criteria
+
+- All documentation files exist and are internally consistent
+- No fabricated functionality, benchmarks, or test results
+- `CODEBASE.md` clearly distinguishes current vs. planned functionality
+- `docs/SESSION_HANDOFF.md` contains enough context for a fresh model to resume work
+- Repository compiles git-trackable baseline
+
+### Required Tests
+
+- Manual review of all Markdown files for internal consistency
+- Verify no source code has been written or modified
+
+### Expected Deliverables
+
+- Complete documentation skeleton (11 Markdown files)
+- `.gitignore` and `README.md` (subtasks T0.13–T0.14, authorized separately)
+- Initial Git commit (subtask T0.15, authorized separately)
+
+### Known Blockers
+
+- None
+
+---
+
+## T1 — Repository and Environment Setup
+
+**Status:** `NOT STARTED`  
+**Objective:** Create the base Python project structure, dependency management, and CI scaffolding.  
+**Dependencies:** T0 `COMPLETE`
+
+### Subtasks
+
+- [ ] T1.1 — Choose and document dependency manager (pip + `requirements.txt`, or Poetry, or `pyproject.toml`)
+- [ ] T1.1b — Ensure reproducible dependency specification with compatible/pinned version constraints
+- [ ] T1.2 — Create `src/` package layout (see `CODEBASE.md` for intended structure)
+- [ ] T1.3 — Create `tests/` directory with `conftest.py`
+- [ ] T1.4 — Pin minimum Python version (>= 3.10 recommended; verify before committing)
+- [ ] T1.5 — Add core dependencies: `opencv-python`, `numpy` (exact versions TBD by testing)
+- [ ] T1.6 — Create `pyproject.toml` or `setup.py` with package metadata and CLI entry point
+- [ ] T1.6b — Scaffold GitHub Actions CI workflow (`.github/workflows/ci.yml`) for automated dependency installation, linting, and tests
+- [ ] T1.7 — Create `.gitignore` covering Python, C++, virtual environments, IDE files, build artifacts
+- [ ] T1.8 — Create `README.md` with project overview, clean installation steps, launch command, and smoke test
+- [ ] T1.9 — Verify that `import cv2` and `import numpy` succeed in the configured environment
+- [ ] T1.9b — Verify clean-clone installability and smoke test in a separate clean virtual environment
+- [ ] T1.10 — Commit working environment to Git with a signed/authored commit message
+
+### Acceptance Criteria
+
+- `python -m ridgera --help` (or equivalent entry point) runs without error (smoke test)
+- `import cv2` and `import numpy` succeed
+- `pytest tests/` exits with no failures (even if the test suite is empty at this stage)
+- All dependency versions are pinned and recorded in standard files
+- Clean-clone installation succeeds in a fresh virtualenv without undocumented manual steps
+- `.github/workflows/ci.yml` is syntactically valid and runs automated checks
+- `.gitignore` prevents build artifacts, `__pycache__`, `.env`, virtual-env directories, and local paths from being committed
+
+### Required Tests
+
+- `python -c "import cv2, numpy; print(cv2.__version__, numpy.__version__)"`
+- `pytest tests/ -v`
+- Launch smoke test: `python -m ridgera --help`
+
+### Expected Deliverables
+
+- `src/ridgera/__init__.py`
+- `src/ridgera/__main__.py` (stub entry point)
+- `tests/conftest.py`
+- `requirements.txt` (or equivalent)
+- `pyproject.toml`
+- `.github/workflows/ci.yml`
+- `.gitignore`
+- `README.md`
+
+### Known Blockers
+
+- Python version and virtual-environment toolchain not yet chosen
+
+---
+
+## T2 — Finger and Fingertip Detection Module (OpenCV, Non-AI)
+
+**Status:** `NOT STARTED`  
+**Objective:** Implement real-time finger and fingertip detection using conventional computer vision without any pretrained neural network or AI model.  
+**Dependencies:** T1 `COMPLETE`
+
+### Subtasks
+
+- [ ] T2.1 — Research and document applicable OpenCV techniques: skin-color segmentation (HSV/YCrCb), contour detection, convex hull, convexity defects
+- [ ] T2.2 — Implement `src/ridgera/detection/skin_segmentor.py` — skin-color mask generation
+- [ ] T2.3 — Implement `src/ridgera/detection/hand_detector.py` — hand/finger contour extraction
+- [ ] T2.4 — Implement `src/ridgera/detection/fingertip_locator.py` — fingertip coordinate estimation
+- [ ] T2.5 — Define `FingertipRegion` data class: center, radius/bounding-box, confidence score, frame index
+- [ ] T2.6 — Handle variable finger count (0–10 fingertips per frame)
+- [ ] T2.7 — Handle overlapping or partially visible fingers
+- [ ] T2.8 — Implement detection on still images (single-frame path)
+- [ ] T2.9 — Implement detection on video frames (streaming path)
+- [ ] T2.10 — Write unit tests with synthetic test images (solid-color blobs as stub fingers)
+- [ ] T2.11 — Write integration test with a real or recorded sample video
+- [ ] T2.12 — Document detection limitations honestly (lighting sensitivity, skin tone range, background complexity)
+
+### Acceptance Criteria
+
+- Detects >= 1 fingertip on a clear indoor-lit hand image with a contrasting background (threshold TBD after measurement)
+- Returns empty result (not an error) when no fingers are present
+- Does not crash on fully black, fully white, or random-noise frames
+- Zero runtime dependencies on neural network frameworks (TensorFlow, PyTorch, ONNX, etc.)
+- All detection code is in `src/ridgera/detection/`
+
+### Required Tests
+
+- `pytest tests/test_detection.py -v`
+- Manual visual test on 5 diverse hand images (results must be recorded in session handoff)
+
+### Expected Deliverables
+
+- `src/ridgera/detection/__init__.py`
+- `src/ridgera/detection/skin_segmentor.py`
+- `src/ridgera/detection/hand_detector.py`
+- `src/ridgera/detection/fingertip_locator.py`
+- `src/ridgera/detection/types.py` (data classes)
+- `tests/test_detection.py`
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- Appropriate test images not yet available; must be sourced or created without storing biometric data
+
+---
+
+## T3 — Ridge-Scrambling Protection Module
+
+**Status:** `NOT STARTED`  
+**Objective:** Implement the Ridgera ridge-scrambling effect that obscures fingerprint ridge detail within detected fingertip regions.  
+**Dependencies:** T2 `VERIFIED`
+
+### Subtasks
+
+- [ ] T3.1 — Research and document candidate ridge-scrambling techniques: blur (Gaussian, median), pixelation, noise injection, inpainting, frequency-domain scrambling
+- [ ] T3.2 — Implement at least two distinct scrambling methods as selectable strategies
+- [ ] T3.3 — Implement `src/ridgera/protection/scrambler.py` — applies selected strategy to a region
+- [ ] T3.4 — Implement `src/ridgera/protection/region_mask.py` — generates per-fingertip masks (elliptical or polygon)
+- [ ] T3.5 — Ensure protection is applied only inside the fingertip region mask; surrounding skin is untouched
+- [ ] T3.6 — Implement smooth blending at region boundaries (feathering/alpha blending)
+- [ ] T3.7 — Implement `src/ridgera/protection/pipeline.py` — combines detection output with scrambling
+- [ ] T3.8 — Define a configuration interface for scrambling strength and method selection
+- [ ] T3.9 — Write unit tests for each scrambling strategy
+- [ ] T3.10 — Produce sample before/after image pairs for visual review (do NOT publish real fingerprint images)
+- [ ] T3.11 — Document what the scrambling effect does NOT guarantee (not a proof of unextractability)
+
+### Acceptance Criteria
+
+- Protected region has measurably different texture from original (pixel-level metric TBD)
+- Original image outside the fingertip mask is byte-identical to the input
+- At least two scrambling methods are selectable via configuration
+- No network calls, no external model loading
+- Protection module is independent of detection module (accepts `List[FingertipRegion]` as input)
+
+### Required Tests
+
+- `pytest tests/test_protection.py -v`
+- Visual inspection of before/after samples (document results in session handoff)
+
+### Expected Deliverables
+
+- `src/ridgera/protection/__init__.py`
+- `src/ridgera/protection/scrambler.py`
+- `src/ridgera/protection/region_mask.py`
+- `src/ridgera/protection/pipeline.py`
+- `tests/test_protection.py`
+- Sample before/after images (stored in `samples/`, not committed if they contain real biometric data)
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- Scrambling effectiveness cannot be confirmed until T6 (evaluation)
+
+---
+
+## T4 — Still Image Processing
+
+**Status:** `NOT STARTED`  
+**Objective:** End-to-end processing of individual image files (JPEG, PNG).  
+**Dependencies:** T3 `VERIFIED`
+
+### Subtasks
+
+- [ ] T4.1 — Implement `src/ridgera/io/image_io.py` — load and save images (JPEG, PNG, at minimum)
+- [ ] T4.2 — Implement CLI command: `ridgera protect-image --input <path> --output <path> [options]`
+- [ ] T4.3 — Validate that output file is written to a new path; input is never overwritten silently
+- [ ] T4.4 — Handle unsupported formats with a clear error message
+- [ ] T4.5 — Handle images with no detected fingers gracefully (output = unchanged copy, log message)
+- [ ] T4.6 — Write unit tests with synthetic test images
+- [ ] T4.7 — Write integration test: process a real hand image and verify output exists
+
+### Acceptance Criteria
+
+- `ridgera protect-image --input hand.jpg --output hand_protected.jpg` succeeds
+- Output file exists and is different from the input when fingers are detected
+- Input file is unchanged after processing
+- Clear error on invalid input path or unsupported format
+- No real biometric data stored in the repository
+
+### Required Tests
+
+- `pytest tests/test_image_processing.py -v`
+- CLI end-to-end test
+
+### Expected Deliverables
+
+- `src/ridgera/io/image_io.py`
+- Updated `src/ridgera/__main__.py` with `protect-image` subcommand
+- `tests/test_image_processing.py`
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- None
+
+---
+
+## T5 — MP4 Video Processing
+
+**Status:** `NOT STARTED`  
+**Objective:** End-to-end processing of MP4 video files, frame by frame.  
+**Dependencies:** T4 `VERIFIED`
+
+### Subtasks
+
+- [ ] T5.1 — Implement `src/ridgera/io/video_io.py` — open, read, and write MP4 files using OpenCV VideoWriter
+- [ ] T5.2 — Implement CLI command: `ridgera protect-video --input <path> --output <path> [options]`
+- [ ] T5.3 — Implement frame-by-frame processing loop with progress reporting
+- [ ] T5.4 — Preserve original audio track if present (or document that audio preservation is not yet implemented)
+- [ ] T5.5 — Handle corrupt or unreadable frames without crashing (log and skip)
+- [ ] T5.6 — Ensure output is written to a new file; input is never overwritten
+- [ ] T5.7 — Measure and report average FPS for the processing run
+- [ ] T5.8 — Write unit test with a synthetic short video clip
+- [ ] T5.9 — Write integration test with a real or sample video
+
+### Acceptance Criteria
+
+- `ridgera protect-video --input sample.mp4 --output sample_protected.mp4` succeeds
+- All frames are processed and written to the output
+- Input video is unchanged
+- Average FPS for the processing run is measured and logged (target not yet set — record actual measurement)
+- No crash on a video with zero detected fingers
+
+### Required Tests
+
+- `pytest tests/test_video_processing.py -v`
+- CLI end-to-end test with a sample MP4
+
+### Expected Deliverables
+
+- `src/ridgera/io/video_io.py`
+- Updated `src/ridgera/__main__.py`
+- `tests/test_video_processing.py`
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- Audio preservation may require `ffmpeg` as an external dependency; decision deferred
+
+---
+
+## T6 — Detection and Protection Evaluation
+
+**Status:** `NOT STARTED`  
+**Objective:** Measure actual detection accuracy and protection effectiveness. Do not fabricate numbers.  
+**Dependencies:** T3 `VERIFIED`, T4 `VERIFIED`
+
+### Subtasks
+
+- [ ] T6.1 — Define and document evaluation methodology (what counts as a true positive, false positive, missed detection)
+- [ ] T6.2 — Source or create a labeled evaluation dataset (hand images with known fingertip locations)
+- [ ] T6.3 — Implement `scripts/evaluate_detection.py` — report precision, recall, per-image results
+- [ ] T6.4 — Implement `scripts/evaluate_protection.py` — attempt fingerprint ridge extraction before and after scrambling; compare
+- [ ] T6.5 — Document evaluation tool used for ridge extraction (e.g., NIST NBIS, SourceAFIS, manual visual inspection)
+- [ ] T6.6 — Record actual results without rounding or embellishment
+- [ ] T6.7 — Identify failure cases and document them
+- [ ] T6.8 — Update `PROJECT_SPEC.md` acceptance thresholds based on measured baseline
+- [ ] T6.9 — Document findings in `docs/EVALUATION_RESULTS.md`
+
+### Acceptance Criteria
+
+- Evaluation script produces a reproducible report
+- Results are recorded as raw numbers, not rounded percentages
+- At least one failure case is identified and documented
+- No claimed success metrics not backed by the evaluation run
+
+### Required Tests
+
+- `python scripts/evaluate_detection.py --dataset <path>`
+- `python scripts/evaluate_protection.py --dataset <path>`
+
+### Expected Deliverables
+
+- `scripts/evaluate_detection.py`
+- `scripts/evaluate_protection.py`
+- `docs/EVALUATION_RESULTS.md`
+- Updated `PROJECT_SPEC.md`
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- Evaluation dataset not yet sourced
+- Ridge extraction tool not yet chosen
+
+---
+
+## T7 — Windows Desktop Application
+
+**Status:** `NOT STARTED`  
+**Objective:** Create a Windows GUI application wrapping the protection engine.  
+**Dependencies:** T5 `VERIFIED`, T6 findings reviewed
+
+### Subtasks
+
+- [ ] T7.1 — Choose GUI framework (tkinter, PySide6/PyQt6, or native Win32 — document decision)
+- [ ] T7.2 — Implement main application window with file-open, process, and save controls
+- [ ] T7.3 — Show real-time processing status and FPS
+- [ ] T7.4 — Integrate settings panel: scrambling method, strength, output directory
+- [ ] T7.5 — Implement drag-and-drop for image and video files (if supported by chosen framework)
+- [ ] T7.6 — Package as a standalone Windows executable using PyInstaller or Nuitka (decision required)
+- [ ] T7.7 — Test executable on a clean Windows installation (without the Python environment)
+- [ ] T7.8 — Document installation and usage
+
+### Acceptance Criteria
+
+- Application starts without a console window on Windows
+- Image and video processing workflow is accessible through the GUI
+- Executable runs on a clean Windows system without Python installed
+- No network connections made by the application
+
+### Required Tests
+
+- Manual UI walkthrough documented in session handoff
+- Smoke test: launch, open file, process, verify output, close
+
+### Expected Deliverables
+
+- `src/ridgera/ui/` (GUI code)
+- `packaging/windows/` (packaging scripts)
+- Windows `.exe` artifact (not committed to the repository; distribution method TBD)
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- GUI framework not yet chosen
+- Code-signing for Windows executables not yet addressed
+
+---
+
+## T8 — Windows Virtual Camera
+
+**Status:** `NOT STARTED`  
+**Objective:** Provide a Ridgera virtual camera device on Windows that applications can select as a video source.  
+**Dependencies:** T7 `VERIFIED`
+
+### Subtasks
+
+- [ ] T8.1 — Research Windows virtual camera options: OBS VirtualCam (DirectShow), MediaFoundation virtual device, Windows Camera Frame Server — document findings
+- [ ] T8.2 — Evaluate whether a DirectShow filter (C++ COM component) is required
+- [ ] T8.3 — Implement or integrate virtual camera output
+- [ ] T8.4 — Feed Ridgera-processed frames into the virtual camera stream
+- [ ] T8.5 — Test with at least two target applications (e.g., browser, video conferencing app)
+- [ ] T8.6 — Document which application types can be intercepted and which cannot
+- [ ] T8.7 — Document required driver installation and permissions
+- [ ] T8.8 — Handle application disconnection and reconnection gracefully
+
+### Acceptance Criteria
+
+- Ridgera virtual camera appears in the device list of at least one target application
+- Processed video (with scrambled fingertip regions) streams correctly
+- No kernel-mode driver required for initial implementation (unless unavoidable)
+- Limitations on which applications can use the virtual camera are documented
+
+### Required Tests
+
+- Manual test documented in session handoff: select Ridgera camera in target app, verify processed video
+
+### Expected Deliverables
+
+- `src/ridgera/virtual_camera/windows/`
+- Integration test script
+- Updated `docs/PLATFORM_SUPPORT.md`, `CODEBASE.md`, `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- DirectShow/COM C++ may be required — language decision unresolved (see `TECHNICAL_DECISIONS.md` TD-04)
+- Driver signing requirements not yet researched
+
+---
+
+## T9 — Windows Packaging and Distribution
+
+**Status:** `NOT STARTED`  
+**Objective:** Produce a distributable Windows installer or archive.  
+**Dependencies:** T7 `VERIFIED`, T8 `VERIFIED`
+
+### Subtasks
+
+- [ ] T9.1 — Choose installer format (NSIS, WiX, or self-contained ZIP/executable)
+- [ ] T9.2 — Bundle virtual camera driver (if required)
+- [ ] T9.3 — Create uninstaller
+- [ ] T9.4 — Produce SHA-256 checksum for distribution artifacts
+- [ ] T9.5 — Test installation, smoke launch, and uninstallation on a clean virtual machine
+- [ ] T9.6 — Document camera privacy permissions (Settings > Privacy & security > Camera) and virtual camera driver registration
+- [ ] T9.7 — Document troubleshooting steps for common Windows driver and permission issues
+
+### Acceptance Criteria
+
+- Installer runs on a clean Windows 10 or 11 system without developer dependencies
+- Virtual camera is registered and functional after installation
+- Camera privacy permissions and driver registration steps are clearly documented
+- Uninstaller completely removes all installed components
+- Distribution artifacts include verified SHA-256 checksums
+
+### Expected Deliverables
+
+- Installer script
+- `packaging/windows/`
+- SHA-256 checksum file
+- Updated `docs/PLATFORM_SUPPORT.md`, `CODEBASE.md`, and `docs/SESSION_HANDOFF.md`
+
+### Known Blockers
+
+- Code signing not yet addressed
+
+---
+
+## T10 — Linux Virtual Camera (V4L2 Loopback)
+
+**Status:** `NOT STARTED`  
+**Objective:** Provide a Ridgera virtual camera on Linux using V4L2 loopback.  
+**Dependencies:** T5 `VERIFIED`
+
+### Subtasks
+
+- [ ] T10.1 — Research `v4l2loopback` kernel module: installation, permissions, device creation
+- [ ] T10.2 — Implement `src/ridgera/virtual_camera/linux/v4l2_writer.py` — write frames to V4L2 device
+- [ ] T10.3 — Document kernel module installation requirements and permissions (`video` group) per distribution
+- [ ] T10.4 — Handle device unavailable (module not loaded) gracefully
+- [ ] T10.5 — Test with at least two applications
+- [ ] T10.6 — Document limitations (root/group permissions, kernel version compatibility)
+
+### Acceptance Criteria
+
+- Processed frames appear in target application via `/dev/videoN`
+- No crash when module is not loaded
+- Permissions and setup documented clearly
+
+### Required Tests
+
+- Manual test documented in session handoff
+
+### Expected Deliverables
+
+- `src/ridgera/virtual_camera/linux/`
+- Updated `docs/PLATFORM_SUPPORT.md`
+
+### Known Blockers
+
+- Requires Linux test environment
+
+---
+
+## T11 — Linux Packaging
+
+**Status:** `NOT STARTED`  
+**Objective:** Package for Debian/Ubuntu (.deb, AppImage, or tarball) with reproducible installation.  
+**Dependencies:** T10 `VERIFIED`
+
+### Subtasks
+
+- [ ] T11.1 — Choose packaging format (.deb, AppImage, or standalone tarball)
+- [ ] T11.2 — Document `v4l2loopback` and system dependencies as external prerequisites
+- [ ] T11.3 — Document camera device permissions, group membership (`video`), and systemd module loading
+- [ ] T11.4 — Produce SHA-256 checksum
+- [ ] T11.5 — Test installation, smoke launch, and uninstallation on a clean Ubuntu LTS environment
+
+### Acceptance Criteria
+
+- Package installs cleanly on a fresh Ubuntu LTS system without undocumented manual fixes
+- Application launches and passes basic smoke test
+- Documentation explains prerequisite kernel module installation and permissions
+- SHA-256 checksums provided for all distribution artifacts
+
+### Expected Deliverables
+
+- Packaging scripts
+- `packaging/linux/`
+- SHA-256 checksum file
+- Updated `docs/PLATFORM_SUPPORT.md`
+
+---
+
+## T12 — macOS Virtual Camera
+
+**Status:** `NOT STARTED`  
+**Objective:** Provide a Ridgera virtual camera on macOS.  
+**Dependencies:** T5 `VERIFIED`
+
+### Subtasks
+
+- [ ] T12.1 — Research macOS virtual camera options: CoreMediaIO Camera Extension, AVFoundation DAL plugin — document findings
+- [ ] T12.2 — Determine whether a notarized system extension or camera extension is required
+- [ ] T12.3 — Implement virtual camera output
+- [ ] T12.4 — Test with Safari, FaceTime, and one third-party application
+- [ ] T12.5 — Document camera privacy permission requirements (`System Settings > Privacy & Security > Camera`)
+- [ ] T12.6 — Document App Store distribution vs. direct distribution constraints
+
+### Acceptance Criteria
+
+- Ridgera virtual camera appears in macOS camera picker
+- macOS Sequoia (or current latest) compatibility confirmed
+- Privacy permission flow documented
+
+### Expected Deliverables
+
+- `src/ridgera/virtual_camera/macos/`
+- Updated `docs/PLATFORM_SUPPORT.md`
+
+### Known Blockers
+
+- Requires macOS test environment and Apple Developer account for notarization
+- macOS virtual camera API complexity is high (see `TECHNICAL_DECISIONS.md` TD-05)
+
+---
+
+## T13 — macOS Packaging
+
+**Status:** `NOT STARTED`  
+**Objective:** Produce a signed and notarized macOS application bundle.  
+**Dependencies:** T12 `VERIFIED`
+
+### Subtasks
+
+- [ ] T13.1 — Create `.app` bundle / DMG package
+- [ ] T13.2 — Sign and notarize
+- [ ] T13.3 — Document camera privacy permissions, entitlement requirements, and troubleshooting
+- [ ] T13.4 — Produce SHA-256 checksum
+- [ ] T13.5 — Test on macOS without Xcode or developer tools installed
+
+### Acceptance Criteria
+
+- Application bundle installs and launches on a clean macOS system
+- Camera privacy permission prompt is presented and handled correctly
+- SHA-256 checksums provided for release DMG / archive
+
+### Expected Deliverables
+
+- Packaging scripts
+- `packaging/macos/`
+- SHA-256 checksum file
+- Updated `docs/PLATFORM_SUPPORT.md`
+
+### Known Blockers
+
+- Apple Developer account required
+
+---
+
+## T14 — Dataset Inspection and Licensing Review
+
+**Status:** `NOT STARTED`  
+**Objective:** Identify and evaluate training data for AI-based fingertip detection.  
+**Dependencies:** T6 `COMPLETE` (evaluation of non-AI baseline complete)
+
+> Do not download model weights, train models, or install ML frameworks during this task.
+
+### Subtasks
+
+- [ ] T14.1 — Identify candidate datasets (hand pose, fingertip, or fingerprint-region datasets)
+- [ ] T14.2 — Review licenses for open-source compatibility
+- [ ] T14.3 — Assess whether datasets cover the task (fingertip localization, not full fingerprint recognition)
+- [ ] T14.4 — Document annotation format and quality
+- [ ] T14.5 — Recommend dataset(s) or flag need for custom annotation
+- [ ] T14.6 — Update `docs/AI_MODEL_PLAN.md` with findings
+
+### Acceptance Criteria
+
+- At least two candidate datasets reviewed
+- License compatibility determined for each
+- Annotation suitability assessed
+- No biometric data committed to the repository
+
+### Expected Deliverables
+
+- `docs/DATASET_REVIEW.md`
+- Updated `docs/AI_MODEL_PLAN.md`
+
+---
+
+## T15 — AI Model Training and Evaluation
+
+**Status:** `NOT STARTED`  
+**Objective:** Train and evaluate an AI model for fingertip detection.  
+**Dependencies:** T14 `COMPLETE`
+
+### Subtasks
+
+- [ ] T15.1 — Set up ML training environment (separate from core Ridgera dependencies)
+- [ ] T15.2 — Implement training pipeline
+- [ ] T15.3 — Train baseline model
+- [ ] T15.4 — Evaluate against non-AI baseline from T6
+- [ ] T15.5 — Document training compute requirements
+- [ ] T15.6 — Export model to a portable format (ONNX preferred)
+
+### Acceptance Criteria
+
+- AI model performance measured against non-AI baseline on the same evaluation dataset
+- Only adopt AI model if measurably superior
+- Training code reproducible
+
+### Expected Deliverables
+
+- `src/ridgera/detection/ai/`
+- Training scripts in `scripts/`
+- Model export and documentation
+
+---
+
+## T16 — AI Model Optimization and Cross-Platform Deployment
+
+**Status:** `NOT STARTED`  
+**Objective:** Optimize and deploy the AI model across Windows, Linux, and macOS.  
+**Dependencies:** T15 `COMPLETE`
+
+### Subtasks
+
+- [ ] T16.1 — Quantize model (INT8 or FP16) using OpenVINO or ONNX Runtime
+- [ ] T16.2 — Measure inference FPS on each target platform
+- [ ] T16.3 — Integrate AI detection as an alternative to the OpenCV detection path
+- [ ] T16.4 — Provide configuration switch between AI and non-AI detection
+
+---
+
+## T17 — C++ Optimization
+
+**Status:** `NOT STARTED`  
+**Objective:** Identify and reimplement bottlenecks in C++ where measured profiling justifies it.  
+**Dependencies:** Performance profiling completed on Python implementation
+
+> Do not rewrite working code in C++ without profiling data showing it is necessary.
+
+### Subtasks
+
+- [ ] T17.1 — Profile Python implementation using cProfile or py-spy
+- [ ] T17.2 — Identify top bottlenecks by measured time, not assumption
+- [ ] T17.3 — Implement C++ replacements using pybind11 or ctypes
+- [ ] T17.4 — Benchmark C++ vs. Python for each replaced component
+- [ ] T17.5 — Only retain C++ replacement if benchmark improvement is significant
+
+---
+
+## T18 — Browser and Mobile Integrations (If Approved)
+
+**Status:** `NOT STARTED`  
+**Objective:** Evaluate feasibility of browser extension or mobile SDK.  
+**Dependencies:** T7–T13 evaluated; explicit project owner approval required
+
+### Subtasks
+
+- [ ] T18.1 — Document WebRTC virtual camera feasibility (browser extension approach)
+- [ ] T18.2 — Document iOS and Android camera interception feasibility
+- [ ] T18.3 — Present findings to project owner for go/no-go decision
+
+---
+
+## T19 — Comprehensive Test Suite
+
+**Status:** `NOT STARTED`  
+**Objective:** Achieve meaningful test coverage across all modules and verify clean-environment reproducibility.  
+**Dependencies:** T3–T5 `VERIFIED`
+
+### Subtasks
+
+- [ ] T19.1 — Unit tests for detection module
+- [ ] T19.2 — Unit tests for protection module
+- [ ] T19.3 — Integration tests for image pipeline
+- [ ] T19.4 — Integration tests for video pipeline
+- [ ] T19.5 — Performance regression tests (measure, don't assume)
+- [ ] T19.6 — Clean-environment installation tests across platforms (verify install from scratch using only documented commands)
+- [ ] T19.7 — Automated launch and pipeline smoke tests (CLI `--help`, basic synthetic image/video processing, camera enumeration)
+- [ ] T19.8 — Multi-platform CI matrix workflow on GitHub Actions (Windows, Ubuntu, macOS)
+
+### Acceptance Criteria
+
+- All unit and integration tests pass cleanly
+- Clean-clone installation succeeds on all target platforms without manual interventions
+- Launch and smoke tests execute in under 10 seconds with 0 failures
+- GitHub Actions CI matrix passes 100% on pull requests and commits to main
+
+---
+
+## T20 — Security and Repository Hygiene Review
+
+**Status:** `NOT STARTED`  
+**Objective:** Review the codebase for security, privacy, and repository cleanliness before public release.  
+**Dependencies:** T19 `VERIFIED`
+
+### Subtasks
+
+- [ ] T20.1 — Ensure no biometric data is logged or transmitted
+- [ ] T20.2 — Ensure no network connections are made without explicit user action
+- [ ] T20.3 — Review dependency supply chain and pin compatible versions
+- [ ] T20.4 — Review virtual camera driver permissions and document minimal privileges
+- [ ] T20.5 — Repository hygiene audit: verify 0 committed secrets, API keys, credentials, personal data, local machine paths (e.g., absolute dev roots), or build/cache artifacts
+
+### Acceptance Criteria
+
+- Privacy guarantees verified (100% local, offline processing)
+- Automated scan verifies zero secret or local path leaks
+- Dependencies audited for known vulnerabilities
+
+---
+
+## T21 — Full Documentation and Public Onboarding
+
+**Status:** `NOT STARTED`  
+**Objective:** Finalize user-facing, developer-facing, and public onboarding documentation.  
+**Dependencies:** All modules implemented and tested
+
+### Subtasks
+
+- [ ] T21.1 — Complete `README.md` with project overview, prerequisites, clean-environment setup, launch commands, smoke test instructions, troubleshooting, and known limitations
+- [ ] T21.2 — Write user and administrator guides for each platform (Windows, Linux, macOS) covering camera privacy permissions and virtual camera registration
+- [ ] T21.3 — Write API and CLI reference for the protection engine
+- [ ] T21.4 — Finalize `CONTRIBUTING.md` with clean-clone development setup, testing protocol, and PR workflow
+- [ ] T21.5 — Finalize `CHANGELOG.md` following Keep a Changelog standard
+
+### Acceptance Criteria
+
+- External user can clone repo, follow `README.md`, install dependencies, launch app, and run smoke tests without external assistance
+- Camera permission flows and troubleshooting clearly explained for all supported operating systems
+- Honest platform status based solely on empirical testing
+
+---
+
+## T22 — Open-Source Release and Public GitHub Distribution
+
+**Status:** `NOT STARTED`  
+**Objective:** Prepare the repository for public GitHub release with reproducible builds and release assets.  
+**Dependencies:** T20 `VERIFIED`, T21 `COMPLETE`
+
+### Subtasks
+
+- [ ] T22.1 — Choose and add OSI-approved open-source license (`LICENSE` file; MIT, Apache 2.0, or GPL)
+- [ ] T22.2 — Validate `.gitignore` and ensure working tree is clean
+- [ ] T22.3 — Final public release audit (no uncommitted items, no local paths, no sensitive files)
+- [ ] T22.4 — Set up GitHub Actions release workflow to publish downloadable release assets with SHA-256 checksums
+- [ ] T22.5 — Tag release version (e.g. `v0.1.0`)
+- [ ] T22.6 — Publish to GitHub Releases with release notes and checksums
+
+### Acceptance Criteria
+
+- Public repository contains valid `LICENSE`, `.gitignore`, and `README.md`
+- Release assets downloadable with verified SHA-256 checksums
+- Zero undocumented setup steps for new users
+
+---
+
+*This file must be updated after every completed task. Record exact files changed, actual test results, and current status.*
+

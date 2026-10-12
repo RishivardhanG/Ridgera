@@ -1,0 +1,49 @@
+# Ridgera — Changelog
+
+All notable changes to this project are documented here.
+
+This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
+
+**Important:** Only document changes that have actually been implemented and committed. Do not add entries for planned or in-progress work.
+
+---
+
+## [Unreleased]
+
+### Added
+- `TODO.md` — Task management file with full development roadmap (T0)
+- `CODEBASE.md` — Central technical reference (T0)
+- `ROADMAP.md` — High-level phase and milestone plan (T0)
+- `PROJECT_SPEC.md` — Functional and non-functional requirements (T0)
+- `TECHNICAL_DECISIONS.md` — Architectural decision records (T0)
+- `TESTING.md` — Test methodology and test catalog (T0)
+- `CONTRIBUTING.md` — Contributor workflow and protocol (T0)
+- `docs/AI_MODEL_PLAN.md` — Future AI training phase plan (T0)
+- `docs/PLATFORM_SUPPORT.md` — Platform-specific virtual camera documentation (T0)
+- `docs/SESSION_HANDOFF.md` — Session handoff document (T0)
+- `.agents/skills/ridgera-task-executor/SKILL.md` — Workspace-specific task-executor skill (post-T0)
+- Public GitHub distribution & reproducible setup requirements across all documentation files
+
+### Fixed
+- `TODO.md` — T0 status corrected to `IN PROGRESS`; skill subtask T0.12b added (post-T0 validation)
+- `CODEBASE.md` — Typo corrected in section 10 heading (`implementated` → `implemented`) (post-T0 validation)
+
+### Changed
+- `PROJECT_SPEC.md` — Added public distribution, CLI entry point, clean install, CI, and repo hygiene requirements
+- `ROADMAP.md` — Updated milestones to include reproducible dependency specifications, CI, clean install verification, and public release
+- `TODO.md` — Expanded T1, T9, T11, T13, T19, T20, T21, T22 with clean-environment testing, smoke tests, CI/CD, and release checklists
+- `TESTING.md` — Defined clean-environment installation tests, automated smoke tests, CI matrix, and repository hygiene leak scans
+- `CONTRIBUTING.md` — Added step-by-step development setup, verification smoke tests, and PR contribution workflow
+- `CODEBASE.md` — Updated repository state with verified workspace facts (`SKILL.md`), planned CI, and repository hygiene constraints
+- `docs/PLATFORM_SUPPORT.md` — Explicitly separated verified support from planned support across Windows, Linux, and macOS
+- `docs/SESSION_HANDOFF.md` — Updated session handoff document
+
+
+### Removed
+- Nothing
+
+---
+
+<!-- Add new version entries above this line as they are released. -->
+<!-- Format: ## [x.y.z] — YYYY-MM-DD -->
+<!-- Do not fabricate release dates or pretend planned features are implemented. -->

@@ -1,0 +1,290 @@
+# Ridgera — Technical Decision Records
+
+**Last updated:** 2026-10-12  
+**Update rule:** Add a new record whenever an important architectural, language, or dependency decision is made. Mark as `[OPEN]` until decided. Never retroactively fabricate a decision; record the actual state.
+
+---
+
+## Decision Record Format
+
+Each record contains:
+- **Decision ID** — TD-NN
+- **Context** — Why this decision is needed
+- **Options considered** — What was evaluated
+- **Selected approach** — What was chosen, or `[OPEN]` if not yet decided
+- **Reasons** — Rationale for the selection
+- **Trade-offs** — What is given up
+- **Validation required** — What must be confirmed before or after implementing the decision
+
+---
+
+## TD-01 — Primary Implementation Language
+
+**Status:** `[DECIDED]`  
+**Date:** 2026-10-12
+
+### Context
+
+Ridgera requires image processing, CLI tooling, and potentially GUI and virtual camera integration. Language choice affects development speed, platform integration complexity, and future AI integration.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| Python only | Fast prototyping, rich OpenCV/numpy ecosystem, easy AI integration | May not meet real-time FPS targets; virtual camera integration harder |
+| C++ only | Maximum performance, native virtual camera APIs | Slow prototyping, complex build toolchain, harder AI integration |
+| Python + C++ (hybrid) | Performance where needed, rapid prototyping otherwise | Build complexity, two languages to maintain |
+
+### Selected Approach
+
+**Python for all initial implementation (T1–T13).** C++ introduced only where profiling shows it is necessary (T17).
+
+### Reasons
+
+- Python has the richest OpenCV and numpy ecosystem.
+- All initial tasks (detection, protection, image I/O, video I/O) can be prototyped in Python.
+- Performance requirements are not yet measured; premature C++ would add build complexity without confirmed benefit.
+- AI integration (T14–T16) is easier from Python.
+
+### Trade-offs
+
+- Real-time FPS targets may not be achievable in pure Python on all hardware. This is acceptable because targets are `[PENDING]` (see `PROJECT_SPEC.md`).
+- Some virtual camera integration (Windows DirectShow) may require C++ regardless; this is addressed separately in TD-04.
+
+### Validation Required
+
+- Profile Python implementation after T5; measure actual FPS.
+- If FPS is insufficient, evaluate C++ only for the measured bottleneck.
+
+---
+
+## TD-02 — Detection Approach (Phase 1)
+
+**Status:** `[DECIDED]`  
+**Date:** 2026-10-12
+
+### Context
+
+Ridgera needs to locate fingertip regions in video frames. Two broad approaches exist: conventional computer vision and AI-based detection.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| Conventional OpenCV (skin segmentation, contour, convex hull) | No pretrained model needed, interpretable, no ML dependencies | Sensitive to lighting, skin tone, background |
+| Pretrained hand-pose AI model (MediaPipe, etc.) | More robust detection | Adds ML framework dependency; project owner specified no AI in Phase 1 |
+
+### Selected Approach
+
+**Conventional OpenCV for Phase 1 (T2).** AI detection considered in T14–T16 only after the non-AI baseline is evaluated.
+
+### Reasons
+
+- Project owner explicitly requires non-AI initial implementation.
+- Avoids premature dependency on ML frameworks.
+- Establishes a measurable baseline for evaluating whether AI provides meaningful improvement.
+
+### Trade-offs
+
+- Detection may be less robust under poor lighting or complex backgrounds.
+- All known limitations must be documented honestly.
+
+### Validation Required
+
+- T6 evaluation measures actual precision and recall.
+- Results determine whether AI detection (T14) is necessary.
+
+---
+
+## TD-03 — Dependency Management
+
+**Status:** `[OPEN]`  
+**Decision needed in:** T1
+
+### Context
+
+Python projects can use `pip` + `requirements.txt`, Poetry, PDM, or Hatch. The choice affects lock file format, reproducibility, and developer experience.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| `pip` + `requirements.txt` | Universal; no extra tooling | No lock file; manual version pinning |
+| `pip` + `requirements.txt` + `pip-compile` | Lock file support; still uses pip | Extra tool to install |
+| Poetry | Lock file; built-in virtual env management | Extra tool; some CI friction |
+| `pyproject.toml` + `uv` | Modern, fast | Newer tool; less universal |
+
+### Selected Approach
+
+`[OPEN]` — To be decided in T1. Recommendation: start with `pip` + `requirements.txt` for simplicity; upgrade if lock file needs emerge.
+
+### Trade-offs
+
+- Simplicity vs. reproducibility.
+
+### Validation Required
+
+- After T1: confirm all dependencies install from the chosen file on a clean environment.
+
+---
+
+## TD-04 — Windows Virtual Camera Integration
+
+**Status:** `[OPEN]`  
+**Decision needed in:** T8
+
+### Context
+
+Windows does not have a built-in loopback virtual camera. Three approaches exist, each with different driver and language requirements.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| DirectShow filter (C++ COM DLL) | Widest application compatibility | Requires C++, COM registration, likely driver signing |
+| MediaFoundation virtual device (C++/WinRT) | Modern API (Win10+) | Requires C++, complexity |
+| OBS VirtualCam (existing driver, Python feed) | Python-friendly if OBS is installed | Requires OBS installed; user dependency |
+| pyvirtualcam library | Python-only; wraps existing virtual camera drivers | Depends on OBS VirtualCam or similar being installed |
+
+### Selected Approach
+
+`[OPEN]` — Requires research in T8.1 to determine application compatibility requirements.
+
+### Trade-offs
+
+- DirectShow/MediaFoundation: maximum compatibility; C++ required; build complexity.
+- pyvirtualcam: easy Python integration; requires pre-installed virtual camera driver.
+
+### Validation Required
+
+- T8 research must document: which target applications support which virtual camera APIs, and whether C++ is unavoidable.
+
+---
+
+## TD-05 — macOS Virtual Camera Integration
+
+**Status:** `[OPEN]`  
+**Decision needed in:** T12
+
+### Context
+
+macOS virtual camera integration is significantly more complex than Linux (V4L2) or even Windows (DirectShow). Multiple approaches exist, all with restrictions.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| Camera DAL plugin (CoreMediaIO) | Widely supported; used by OBS, Zoom | Requires code signing, notarization; macOS 13 deprecated DAL for some APIs |
+| Camera Extension (macOS 13+, System Extension) | Apple-supported modern API | Requires Apple Developer membership, notarization, complex entitlements |
+| ScreenCaptureKit virtual camera (macOS 14+) | No kernel extension; App Store eligible | macOS 14+ only; limited compatibility |
+| AVFoundation camera capture interception | N/A — not possible without system modification | Not a viable approach |
+
+### Selected Approach
+
+`[OPEN]` — Requires research in T12.1.
+
+### Trade-offs
+
+- All macOS options require an Apple Developer account and notarization.
+- Kernel Extension approach is being phased out; System Extensions are the Apple-recommended path.
+- Minimum macOS version must be decided before implementation.
+
+### Validation Required
+
+- T12 research must confirm which API is compatible with current macOS and target applications.
+- Apple Developer account availability must be confirmed before T12 begins.
+
+---
+
+## TD-06 — Open-Source License
+
+**Status:** `[OPEN]`  
+**Decision needed before:** T22
+
+### Context
+
+Ridgera is intended to be open source. License choice affects how others can use, modify, and distribute it.
+
+### Options Considered
+
+| License | Allows commercial use | Requires derivative to be open | Requires attribution |
+|---------|----------------------|-------------------------------|---------------------|
+| MIT | Yes | No | Yes |
+| Apache 2.0 | Yes | No | Yes + patent grant |
+| GPL v3 | Yes | Yes (copyleft) | Yes |
+| LGPL v3 | Yes | Partially (LGPL only) | Yes |
+
+### Selected Approach
+
+`[OPEN]` — To be decided before T22 with project owner input.
+
+### Trade-offs
+
+- MIT/Apache: permissive; allows proprietary derivatives.
+- GPL: strong copyleft; ensures all derivatives remain open.
+- GPL may be appropriate given the privacy focus, but may reduce adoption by commercial integrators.
+
+### Validation Required
+
+- Project owner decision required.
+
+---
+
+## TD-07 — Audio Preservation in Video Processing
+
+**Status:** `[OPEN]`  
+**Decision needed in:** T5
+
+### Context
+
+OpenCV `VideoWriter` does not copy audio tracks. Preserving audio in processed MP4 output requires either an external tool or a separate audio-copy step.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| Skip audio (video only) | Simple; no extra dependency | Output has no audio |
+| Use `ffmpeg` CLI to mux audio after processing | Correct; widely available | External dependency; must be available on PATH |
+| Use `moviepy` or `av` library | Python-native | Extra dependency; adds complexity |
+
+### Selected Approach
+
+`[OPEN]` — Deferred to T5. Initial implementation may produce silent output; audio preservation documented as a limitation.
+
+### Validation Required
+
+- T5 must document whether audio is preserved and, if not, what the limitation is.
+
+---
+
+## TD-08 — GUI Framework for Windows Application
+
+**Status:** `[OPEN]`  
+**Decision needed in:** T7
+
+### Context
+
+A Windows desktop GUI is required in T7. The framework affects packaging, appearance, and maintenance.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| tkinter | Bundled with Python; no extra install | Dated appearance; limited widget set |
+| PySide6 (Qt6) | Modern; cross-platform; rich widgets | Large binary; LGPL license terms |
+| PyQt6 | Same as PySide6 | GPL for free use; commercial license required for closed source |
+| Dear PyGui | GPU-accelerated; modern appearance | Less mature ecosystem |
+| Win32 via ctypes | Native; smallest footprint | Very complex; Windows-only |
+
+### Selected Approach
+
+`[OPEN]` — To be decided in T7.1.
+
+### Trade-offs
+
+- PySide6/PyQt6: best appearance and widget set; license must be checked against project license choice.
+- tkinter: minimal; functional for an MVP.
+
+### Validation Required
+
+- T7 must confirm that the packaged executable (PyInstaller/Nuitka) works with the chosen framework on a clean Windows installation.
