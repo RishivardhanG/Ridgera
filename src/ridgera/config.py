@@ -63,6 +63,12 @@ class ProtectionConfig:
     # Noise perturbation standard deviation intensity
     noise_intensity: float = 40.0
 
+    # Adversarial ridge disruption micro-displacement intensity in pixels
+    disrupt_intensity: float = 2.2
+
+    # Ridge disruption spatial wave frequency in cycles/pixel
+    disrupt_frequency: float = 0.35
+
 
 @dataclass
 class AppConfig:

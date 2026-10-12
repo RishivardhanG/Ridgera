@@ -6,9 +6,16 @@ Supports:
    - "mediapipe": Matches the web console reference. Detects 3D landmarks, bone
      connections, palm normal orientation, and extended fingertips under any lighting
      (including pitch-dark rooms with monitor light, extreme close-up, and bright daylight).
+     Accurately identifies palm vs. back of hand so fingernails/knuckles are never falsely scrambled.
    - "opencv": Lighting-adaptive non-AI baseline using CLAHE, HSV/YCrCb, and convex hull.
+   Scrambling strategies:
+   - "disrupt" (default): Adversarial high-frequency ridge disruption. Shuts down biometric
+     ridge extraction and minutiae matching without creating an ugly blurred smudge.
+   - "blur": Gaussian low-pass spatial smoothing.
+   - "pixelate": Subsampled mosaic grid.
+   - "noise": Gaussian noise perturbation.
    Hotkeys allow switching backends [T], toggling skeleton structure [D], cycling
-   scrambler [S], and capturing snapshots [SPACE] on the fly!
+   scrambler [S], selecting subtle ridge disruption [R], and capturing snapshots [SPACE] on the fly!
 2. Still Image Mode (default for image files or --snapshot):
    Loads an image or captures a single webcam frame and saves a side-by-side
    before/after comparison image.
@@ -112,40 +119,57 @@ def draw_mediapipe_structure(
         if not lms:
             continue
 
-        # Draw bone connectors (matching web console cyan)
+        is_palm = record.get("is_palm_facing", True)
+        line_color = (14, 165, 233) if is_palm else (60, 80, 220)
+        joint_color = (0, 255, 204) if is_palm else (100, 120, 240)
+
+        # Draw bone connectors (matching web console cyan or reverse profile red/amber)
         for idx1, idx2 in connections:
             pt1 = lms.landmark[idx1]
             pt2 = lms.landmark[idx2]
             p1_px = (int(pt1.x * w), int(pt1.y * h))
             p2_px = (int(pt2.x * w), int(pt2.y * h))
-            cv2.line(frame, p1_px, p2_px, (14, 165, 233), 1, cv2.LINE_AA)
+            cv2.line(frame, p1_px, p2_px, line_color, 1, cv2.LINE_AA)
 
         # Draw landmark joints
         for pt in lms.landmark:
             px = int(pt.x * w)
             py = int(pt.y * h)
-            cv2.circle(frame, (px, py), 2, (0, 255, 204), -1)
+            cv2.circle(frame, (px, py), 2, joint_color, -1)
 
         # Draw palm center
         px, py = record.get("palm_center", (0, 0))
         pr = record.get("palm_radius", 15)
-        cv2.circle(frame, (px, py), pr, (14, 165, 233), 1, cv2.LINE_AA)
-        cv2.circle(frame, (px, py), 4, (14, 165, 233), -1)
+        cv2.circle(frame, (px, py), pr, line_color, 1, cv2.LINE_AA)
+        cv2.circle(frame, (px, py), 4, line_color, -1)
+
+        if not is_palm:
+            cv2.putText(
+                frame,
+                "BACK OF HAND (NO PRINTS)",
+                (max(10, px - 75), max(20, py - pr - 10)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.40,
+                (60, 80, 240),
+                1,
+                cv2.LINE_AA,
+            )
 
     # Draw secured fingertip tags
     finger_names = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"]
     for r in regions:
         cx, cy = r.center
         rad = r.radius
-        cv2.circle(frame, (cx, cy), rad, (16, 185, 129), 2, cv2.LINE_AA)
-        cv2.circle(frame, (cx, cy), 3, (16, 185, 129), -1)
+        # Delicate 1px ring so interior fingerprint ridges remain 100% visible
+        cv2.circle(frame, (cx, cy), rad, (16, 185, 129), 1, cv2.LINE_AA)
+        cv2.circle(frame, (cx, cy), 2, (16, 185, 129), -1)
 
         fname = finger_names[r.finger_index] if 0 <= r.finger_index < len(finger_names) else f"TIP {r.finger_index+1}"
-        tag_text = f"{fname} SECURED"
+        tag_text = f"{fname} SCRAMBLED"
         tag_y = max(18, cy - rad - 6)
-        cv2.rectangle(frame, (cx - 45, tag_y - 12), (cx + 45, tag_y + 4), (10, 14, 20), -1)
-        cv2.rectangle(frame, (cx - 45, tag_y - 12), (cx + 45, tag_y + 4), (16, 185, 129), 1)
-        cv2.putText(frame, tag_text, (cx - 42, tag_y), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (240, 240, 240), 1, cv2.LINE_AA)
+        cv2.rectangle(frame, (cx - 48, tag_y - 12), (cx + 48, tag_y + 4), (10, 14, 20), -1)
+        cv2.rectangle(frame, (cx - 48, tag_y - 12), (cx + 48, tag_y + 4), (16, 185, 129), 1)
+        cv2.putText(frame, tag_text, (cx - 45, tag_y), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (240, 240, 240), 1, cv2.LINE_AA)
 
 
 def draw_opencv_structure(
@@ -184,7 +208,7 @@ def draw_opencv_structure(
 
 def run_live_protection(
     camera_index: int = 0,
-    strategy: str = "blur",
+    strategy: str = "disrupt",
     backend: str = "auto",
     mirror: bool = True,
     config: Optional[AppConfig] = None,
@@ -216,6 +240,8 @@ def run_live_protection(
     print("   RIDGERA — LIVE DETECTION & SCRAMBLING STREAM")
     print("=" * 65)
     print(f"[*] Active Detection Backend: {active_backend.upper()}")
+    print(f"[*] Palm Orientation Sensing: ACTIVE (Back of hand ignored)")
+    print(f"[*] Default Protection Mode:  {strategy.upper()} (Adversarial Ridge Disruption)")
     print(f"[*] Opening webcam device {camera_index}...")
 
     cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
@@ -232,7 +258,7 @@ def run_live_protection(
     window_name = "Ridgera Live Protection Engine"
     cv2.namedWindow(window_name, cv2.WINDOW_AUTOSIZE)
 
-    strategies = ["blur", "pixelate", "noise"]
+    strategies = ["disrupt", "blur", "pixelate", "noise"]
     current_strat_idx = strategies.index(strategy) if strategy in strategies else 0
     show_hud = True
     show_structure = True
@@ -242,10 +268,11 @@ def run_live_protection(
     print("      [Q] / [ESC] : Quit")
     print("      [T]         : Toggle Backend (MediaPipe <-> OpenCV)")
     print("      [D]         : Toggle Structural Skeleton / Contour Guides")
-    print("      [S]         : Cycle Scrambler (Blur -> Pixelate -> Noise)")
+    print("      [R]         : Switch to Subtle Ridge Disruption (No Blur)")
     print("      [B]         : Switch to Gaussian Blur")
     print("      [P]         : Switch to Pixelate")
     print("      [N]         : Switch to Gaussian Noise")
+    print("      [S]         : Cycle Scrambler (Disrupt -> Blur -> Pixelate -> Noise)")
     print("      [M]         : Toggle Horizontal Mirroring")
     print("      [H]         : Toggle HUD Overlay")
     print("      [SPACE]     : Save Snapshot to local_test_output/")
@@ -304,10 +331,10 @@ def run_live_protection(
             total_latency = (now - t_start) * 1000.0
 
             # 4. Optional: Draw structural skeleton / contour guides
-            if show_structure and regions:
-                if active_backend == "mediapipe":
+            if show_structure:
+                if active_backend == "mediapipe" and mp_records:
                     draw_mediapipe_structure(display_frame, mp_records, regions)
-                else:
+                elif active_backend == "opencv" and (cv_hands or regions):
                     draw_opencv_structure(display_frame, cv_hands, regions)
 
             # 5. Telemetry HUD overlay
@@ -323,23 +350,38 @@ def run_live_protection(
                 cv2.putText(display_frame, backend_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, mode_col, 2)
 
                 fps_text = f"{fps:.1f} FPS"
-                cv2.putText(display_frame, fps_text, (185, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (16, 185, 129), 2)
+                cv2.putText(display_frame, fps_text, (190, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (16, 185, 129), 2)
 
                 struct_badge = "SKELETON: ON" if show_structure else "SKELETON: OFF"
                 struct_col = (16, 185, 129) if show_structure else (120, 120, 120)
-                cv2.putText(display_frame, struct_badge, (285, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, struct_col, 1)
+                cv2.putText(display_frame, struct_badge, (290, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, struct_col, 1)
 
                 lat_text = f"LAT: {total_latency:.1f}ms"
-                cv2.putText(display_frame, lat_text, (425, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (200, 200, 200), 1)
+                cv2.putText(display_frame, lat_text, (430, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (200, 200, 200), 1)
 
-                hands_text = f"{len(regions)} SECURED"
-                hands_col = (16, 185, 129) if regions else (140, 140, 140)
-                cv2.putText(display_frame, hands_text, (w_img - 130, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.52, hands_col, 2)
+                # Telemetry hand status
+                if mp_records:
+                    has_back = any(not rec.get("is_palm_facing", True) for rec in mp_records)
+                    has_palm = any(rec.get("is_palm_facing", False) for rec in mp_records)
+                    if has_palm:
+                        hands_text = f"{len(regions)} SCRAMBLED (PALM)"
+                        hands_col = (16, 185, 129)
+                    elif has_back:
+                        hands_text = "BACK OF HAND (0 PRINTS)"
+                        hands_col = (60, 80, 240)
+                    else:
+                        hands_text = "0 DETECTED"
+                        hands_col = (140, 140, 140)
+                else:
+                    hands_text = f"{len(regions)} SCRAMBLED" if regions else "0 DETECTED"
+                    hands_col = (16, 185, 129) if regions else (140, 140, 140)
+
+                cv2.putText(display_frame, hands_text, (w_img - 240, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.48, hands_col, 2)
 
                 # Bottom control guide
                 cv2.rectangle(display_frame, (0, h_img - 24), (w_img, h_img), (8, 10, 16), -1)
-                guide_text = "[Q] Quit | [T] Backend | [D] Skeleton | [S] Strategy | [B] Blur | [P] Pixel | [SPACE] Snap"
-                cv2.putText(display_frame, guide_text, (15, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.37, (180, 180, 180), 1)
+                guide_text = "[Q] Quit | [T] Backend | [D] Skeleton | [R] Disrupt | [B] Blur | [P] Pixel | [SPACE] Snap"
+                cv2.putText(display_frame, guide_text, (15, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (180, 180, 180), 1)
 
             cv2.imshow(window_name, display_frame)
 
@@ -360,6 +402,9 @@ def run_live_protection(
             elif key in (ord("s"), ord("S")):
                 current_strat_idx = (current_strat_idx + 1) % len(strategies)
                 print(f"[*] Switched scrambling strategy to: {strategies[current_strat_idx]}")
+            elif key in (ord("r"), ord("R")):
+                current_strat_idx = strategies.index("disrupt")
+                print("[*] Strategy set to: DISRUPT (Adversarial Ridge Disruption — subtle, no blur)")
             elif key in (ord("b"), ord("B")):
                 current_strat_idx = strategies.index("blur")
                 print("[*] Strategy set to: blur")
@@ -392,7 +437,7 @@ def run_live_protection(
 def run_visual_protection(
     input_source: str,
     output_path: Optional[str] = None,
-    strategy: str = "blur",
+    strategy: str = "disrupt",
     backend: str = "auto",
     side_by_side: bool = True,
     live: bool = False,
@@ -500,9 +545,9 @@ def main() -> None:
     parser.add_argument(
         "--strategy",
         "-s",
-        default="blur",
-        choices=["blur", "pixelate", "noise"],
-        help="Scrambling method (default: blur)",
+        default="disrupt",
+        choices=["disrupt", "blur", "pixelate", "noise"],
+        help="Scrambling method: 'disrupt' (subtle adversarial ridge disruption), 'blur', 'pixelate', or 'noise' (default: disrupt)",
     )
     parser.add_argument(
         "--single",

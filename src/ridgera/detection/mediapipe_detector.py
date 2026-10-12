@@ -72,31 +72,53 @@ class MediaPipeDetector:
 
         regions: List[FingertipRegion] = []
         hand_records: List[Dict[str, Any]] = []
-
         for h_idx, lms in enumerate(results.multi_hand_landmarks):
-            # 1. 3D Palm normal vector calculation (landmarks 0, 5, 17)
+            # 1. 3D Palmar normal vector calculation
+            # Landmarks: wrist (0), index MCP (5), middle MCP (9), pinky MCP (17)
             p0 = lms.landmark[0]
             p5 = lms.landmark[5]
+            p9 = lms.landmark[9]
             p17 = lms.landmark[17]
 
-            ax, ay, az = p5.x - p0.x, p5.y - p0.y, p5.z - p0.z
-            bx, by, bz = p17.x - p0.x, p17.y - p0.y, p17.z - p0.z
+            # Handedness label from MediaPipe ("Right" or "Left")
+            hand_label = "Right"
+            if results.multi_handedness and h_idx < len(results.multi_handedness):
+                hand_label = results.multi_handedness[h_idx].classification[0].label
 
-            nx = ay * bz - az * by
-            ny = az * bx - ax * bz
-            nz = ax * by - ay * bx
+            # Axis vector along hand (wrist to middle knuckle)
+            ax, ay, az = p9.x - p0.x, p9.y - p0.y, p9.z - p0.z
+            # Knuckle span vector (index knuckle to pinky knuckle)
+            kx, ky, kz = p17.x - p5.x, p17.y - p5.y, p17.z - p5.z
+
+            # 3D Cross product: v_axis x v_knuckles
+            nx = ay * kz - az * ky
+            ny = az * kx - ax * kz
+            nz = ax * ky - ay * kx
             mag = math.hypot(nx, ny, nz)
-            cos_angle = nz / mag if mag > 0 else 0.0
+
+            # Palmar normal: points OUT of the palm surface towards the camera
+            # For a Right hand, v_axis x v_knuckles points palmar (+Z when facing camera).
+            # For a Left hand, knuckle vector is reversed across radial-ulnar axis,
+            # so palmar normal is -(v_axis x v_knuckles).
+            if hand_label == "Right":
+                palmar_nz = (nz / mag) if mag > 0 else 0.0
+            else:
+                palmar_nz = (-nz / mag) if mag > 0 else 0.0
 
             # Scale calculation (distance from wrist 0 to middle MCP 9)
-            p9 = lms.landmark[9]
-            hand_scale = math.hypot((p0.x - p9.x) * w, (p0.y - p9.y) * h)
+            hand_scale = math.hypot(ax * w, ay * h)
             dynamic_radius = int(max(14, min(55, hand_scale * 0.12)))
 
             # Palm center & radius
             palm_x = int(((p0.x + p5.x + p9.x + p17.x) / 4.0) * w)
             palm_y = int(((p0.y + p5.y + p9.y + p17.y) / 4.0) * h)
             palm_r = int(max(10, hand_scale * 0.28))
+
+            # Strict orientation gating:
+            # Palm facing camera produces palmar_nz in [+0.20, +1.0].
+            # Back of hand (dorsal knuckles/fingernails) produces palmar_nz in [-1.0, -0.10].
+            # Fingerprints exist exclusively on the palmar surface.
+            is_palm_facing = palmar_nz > 0.15
 
             # 2. 3D finger extension checks (matching web console reference)
             def d3d(idx1: int, idx2: int) -> float:
@@ -125,36 +147,41 @@ class MediaPipeDetector:
             finger_names = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"]
             hand_regions: List[FingertipRegion] = []
 
-            for f_idx, (tip_idx, extended) in enumerate(zip(tip_indices, finger_states)):
-                if extended:
-                    tip_pt = lms.landmark[tip_idx]
-                    tx = int(np.clip(tip_pt.x * w, 0, w - 1))
-                    ty = int(np.clip(tip_pt.y * h, 0, h - 1))
-                    r = dynamic_radius
+            # Only generate fingertip protection regions when palm faces camera
+            if is_palm_facing:
+                for f_idx, (tip_idx, extended) in enumerate(zip(tip_indices, finger_states)):
+                    if extended:
+                        tip_pt = lms.landmark[tip_idx]
+                        tx = int(np.clip(tip_pt.x * w, 0, w - 1))
+                        ty = int(np.clip(tip_pt.y * h, 0, h - 1))
+                        r = dynamic_radius
 
-                    bx = max(0, tx - r)
-                    by = max(0, ty - r)
-                    bw = min(w - bx, 2 * r)
-                    bh = min(h - by, 2 * r)
+                        bx = max(0, tx - r)
+                        by = max(0, ty - r)
+                        bw = min(w - bx, 2 * r)
+                        bh = min(h - by, 2 * r)
 
-                    region = FingertipRegion(
-                        center=(tx, ty),
-                        radius=r,
-                        bbox=(bx, by, bw, bh),
-                        confidence=0.96,
-                        frame_index=frame_index,
-                        finger_index=f_idx,
-                        hand_index=h_idx,
-                    )
-                    hand_regions.append(region)
+                        region = FingertipRegion(
+                            center=(tx, ty),
+                            radius=r,
+                            bbox=(bx, by, bw, bh),
+                            confidence=0.96,
+                            frame_index=frame_index,
+                            finger_index=f_idx,
+                            hand_index=h_idx,
+                        )
+                        hand_regions.append(region)
 
             regions.extend(hand_regions)
             hand_records.append({
                 "landmarks": lms,
                 "palm_center": (palm_x, palm_y),
                 "palm_radius": palm_r,
-                "cos_angle": cos_angle,
+                "cos_angle": palmar_nz,
+                "palmar_nz": palmar_nz,
                 "hand_scale": hand_scale,
+                "hand_label": hand_label,
+                "is_palm_facing": is_palm_facing,
                 "finger_states": finger_states,
                 "finger_names": finger_names,
             })
