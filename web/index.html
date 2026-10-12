@@ -1093,6 +1093,11 @@
               const tip = lms[tipIdx];
               const joint = lms[jointIdx];
 
+              const tx = tip.x * canvas.width;
+              const ty = tip.y * canvas.height;
+              const jx = joint.x * canvas.width;
+              const jy = joint.y * canvas.height;
+
               const dx = tx - jx;
               const dy = ty - jy;
               const distToJoint = Math.hypot(dx, dy);
