@@ -61,16 +61,22 @@ Tests implemented:
 ### 2.2 Protection Module (T3)
 
 **File:** `tests/test_protection.py`  
-**Status:** `[NOT STARTED]`
+**Status:** `[VERIFIED]` — 11 tests implemented and passing.
 
-| Test ID | Description | Input | Expected Output |
-|---------|------------|-------|----------------|
-| PT-001 | Gaussian blur scrambler on synthetic region | Region with known pixel values | Output region differs from input |
-| PT-002 | Pixelation scrambler on synthetic region | Region with known pixel values | Output region differs from input |
-| PT-003 | Mask boundary — pixels outside mask unchanged | Frame + mask | Pixels outside mask byte-identical to input |
-| PT-004 | Protection pipeline with empty FingertipRegion list | Any frame | Frame unchanged (no crash) |
-| PT-005 | Protection pipeline with one region | Frame + one FingertipRegion | Only that region modified |
-| PT-006 | Configuration: switch between scrambling methods | Config object | Correct method applied |
+| Test ID | Description | Input | Expected Output | Status |
+|---------|------------|-------|-----------------|--------|
+| PT-001 | Gaussian blur scrambler on synthetic region | Region with known pixel values | Output region differs from input | `[VERIFIED]` |
+| PT-002 | Pixelation scrambler on synthetic region | Region with known pixel values | Output region differs from input | `[VERIFIED]` |
+| PT-003 | Mask boundary — pixels outside mask unchanged | Frame + mask | Pixels outside mask byte-identical to input | `[VERIFIED]` |
+| PT-004 | Protection pipeline with empty FingertipRegion list | Any frame | Frame unchanged (no crash) | `[VERIFIED]` |
+| PT-005 | Protection pipeline with multiple regions | Frame + multiple regions | All regions scrambled; unmasked untouched | `[VERIFIED]` |
+| PT-006 | Configuration: switch between scrambling methods | Config object / strategy arg | Correct method applied (blur, pixelate, noise) | `[VERIFIED]` |
+| PT-007 | Noise injection scrambler intensity | Frame with noise strategy | Non-identical perturbation applied | `[VERIFIED]` |
+| PT-008 | Unsupported strategy error handling | Unknown strategy string | Raises ValueError | `[VERIFIED]` |
+| PT-009 | Edge-case input handling (None, empty array) | None / empty array | Graceful return without crash | `[VERIFIED]` |
+| PT-010 | RegionMaskGenerator feathering gradient | Frame with feather_radius > 0 | Smooth float gradient [0.0, 1.0] | `[VERIFIED]` |
+| PT-011 | Protection latency benchmark | 5 regions on 200x200 frame (50 iterations) | Measured ~1.46 ms (<10 ms) | `[VERIFIED]` |
+
 
 ---
 

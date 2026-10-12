@@ -35,6 +35,12 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 - `src/ridgera/detection/types.py` — `HandContour` data class alongside `FingertipRegion` (T2)
 - `tests/test_detection.py` — 17 unit and integration tests DT-001 through DT-015 plus regression tests for conventional OpenCV detection (T2)
 - `scripts/visualize_detection.py` — Visual inspection utility for image and webcam detection verification (T2)
+- `src/ridgera/protection/region_mask.py` — Circular and elliptical alpha mask generator with Gaussian feathering (T3)
+- `src/ridgera/protection/scrambler.py` — RidgeScrambler implementing blur, pixelate, and noise scrambling strategies (T3)
+- `src/ridgera/protection/pipeline.py` — ProtectionPipeline coordinating mask generation, scrambling, and byte-identical boundary blending (T3)
+- `src/ridgera/protection/__init__.py` — Unified `protect_frame` entry point and module exports (T3)
+- `tests/test_protection.py` — 11 unit and integration tests PT-001 through PT-011 for scrambling verification (T3)
+- `scripts/visualize_protection.py` — Visual inspection tool for image and webcam protection with side-by-side comparison (T3)
 
 ### Fixed
 - `TODO.md` — T0 status corrected to `IN PROGRESS`; skill subtask T0.12b added (post-T0 validation)

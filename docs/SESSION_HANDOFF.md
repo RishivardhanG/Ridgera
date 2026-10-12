@@ -12,12 +12,15 @@
 1. T0 — Workspace Audit and Project Setup (`COMPLETE`)
 2. T1 — Repository and Environment Setup (`COMPLETE`)
 3. T2 — Finger and Fingertip Detection Module (OpenCV, Non-AI) (`COMPLETE`)
+4. T3 — Ridge-Scrambling Protection Module (`COMPLETE`)
 
 **Current task status:**
 - T0: `COMPLETE` (Documentation, skill, `.gitignore`, `README.md`, initial Git commit `e38fab9`)
 - T1: `COMPLETE` (Package structure `src/ridgera`, `pyproject.toml`, `requirements.txt`, CI workflow, test suite, stub CLI entry point, commit `42534c0`)
 - T2: `COMPLETE` (Conventional OpenCV fingertip detector, skin segmentation, hand contour/geometry extraction, fingertip localization, unit tests DT-001 through DT-015)
-- T3: `NOT STARTED` (Ridge-Scrambling Protection Module) — Awaiting explicit user authorization
+- T3: `COMPLETE` (Selectable blur/pixelate/noise scrambler, feathered region masks, protection pipeline, byte-identical boundaries, 11 tests PT-001 through PT-011)
+- **Phase 1 Baseline Engine:** **100% COMPLETE** (T1 + T2 + T3)
+- T4: `NOT STARTED` (Still Image Processing) — Awaiting explicit user authorization
 
 ---
 
@@ -30,7 +33,27 @@
 | Python environment | Configured in `.venv` (Python 3.12.10) |
 | Core dependencies | `numpy==2.5.4`, `opencv-python==4.14.0.94`, `pytest==9.1.1` (Zero ML / neural network frameworks) |
 | Package status | `ridgera==0.1.0.dev0` installed in editable mode (`pip install -e .`) |
-| Test suite status | 24/24 tests passing in 0.42s |
+| Test suite status | 35/35 tests passing in 0.43s |
+
+---
+
+## Files Changed in Task T3
+
+### Created
+- `src/ridgera/protection/region_mask.py` — Generates circular/elliptical fingertip masks with scale-proportional padding and Gaussian boundary feathering.
+- `src/ridgera/protection/scrambler.py` — `RidgeScrambler` supporting selectable `"blur"`, `"pixelate"`, and `"noise"` scrambling strategies.
+- `src/ridgera/protection/pipeline.py` — `ProtectionPipeline` coordinating mask generation, scrambling, and byte-identical boundary blending.
+- `scripts/visualize_protection.py` — Visual tool for testing protection on image files and live webcam with side-by-side output.
+- `tests/test_protection.py` — 11 unit, integration, and benchmark tests (PT-001 through PT-011).
+
+### Modified
+- `src/ridgera/config.py` — Extended `ProtectionConfig` with kernel sizes, block sizes, and noise intensity.
+- `src/ridgera/protection/__init__.py` — Unified exports and `protect_frame` entry point.
+- `docs/TODO.md` — Marked T3 as `COMPLETE`.
+- `docs/CODEBASE.md` — Updated Protection Engine section from `[PLANNED]` to `[CURRENT]`.
+- `docs/TESTING.md` — Updated Protection Tests catalog (PT-001 through PT-011) to `[VERIFIED]`.
+- `docs/CHANGELOG.md` — Documented T3 deliverables.
+- `PROGRESS.md` — Updated dashboard to 4/23 tasks (17.4%), Phase 1 100% complete.
 
 ---
 
@@ -144,23 +167,23 @@ tests/test_smoke.py::test_fixtures PASSED
 
 ## Known Issues
 
-1. **Phase 1 conventional OpenCV detection limitations:** Fails when background contains skin-toned hues (e.g. wood, beige walls) or under extreme underexposure.
-2. **Protection module (T3) not yet implemented:** Scrambler and mask blending pending T3 authorization.
-3. **Virtual camera and GUI:** Scheduled for later tasks per roadmap.
+1. **Phase 1 conventional OpenCV detection limitations:** Fails when background contains skin-toned hues (e.g. wood, beige walls) or under extreme underexposure (as documented; establishes baseline for Phase 7 AI model).
+2. **Quantitative attack-resistance against biometric extractors:** Subject to empirical evaluation against extractors in Phase 3 (T6).
+3. **Virtual camera and GUI:** Scheduled for later tasks per roadmap (T7/T8 in Phase 4).
 
 ---
 
 ## Recommended Next Authorized Task
 
-**Task T3 — Ridge-Scrambling Protection Module:**
-- **Objective:** Implement the Ridgera ridge-scrambling effect that obscures fingerprint ridge detail within detected fingertip regions (`List[FingertipRegion]`).
-- **Dependencies:** T2 `COMPLETE` (satisfied).
+**Task T4 — Still Image Processing:**
+- **Objective:** End-to-end processing of individual image files (JPEG, PNG) via CLI.
+- **Dependencies:** Phase 1 (T1, T2, T3) `COMPLETE` (satisfied).
 - **Scope:**
-  - `src/ridgera/protection/scrambler.py`: Implement at least two distinct selectable scrambling strategies (e.g., Gaussian blur, pixelation, or noise injection).
-  - `src/ridgera/protection/region_mask.py`: Generate per-fingertip masks with smooth feathering/alpha blending.
-  - `src/ridgera/protection/pipeline.py`: Coordinate detection output with scrambling.
-  - Tests in `tests/test_protection.py`.
-- **Preconditions:** Awaiting explicit authorization from user before touching T3 code.
+  - `src/ridgera/io/image_io.py`: Robust image loading and saving.
+  - `src/ridgera/__main__.py`: Add `ridgera protect-image` subcommand.
+  - Safe file writing (never overwrite input without confirmation).
+  - Tests in `tests/test_image_processing.py`.
+- **Preconditions:** Awaiting explicit user authorization before proceeding to Phase 2 / T4.
 
 ---
 
@@ -168,5 +191,5 @@ tests/test_smoke.py::test_fixtures PASSED
 
 1. Run `git status` and `.venv\Scripts\pytest tests/ -v` to confirm workspace integrity.
 2. Read `.agents/skills/ridgera-task-executor/SKILL.md` before writing any code.
-3. Check `TODO.md` to confirm T2 is `COMPLETE`.
-4. Do NOT start T3 or any subsequent task without explicit user authorization.
+3. Check `docs/TODO.md` to confirm T1, T2, and T3 are `COMPLETE`.
+4. Do NOT start T4 or any subsequent task without explicit user authorization.

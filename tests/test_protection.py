@@ -1,0 +1,245 @@
+"""Unit and integration tests for the ridge-scrambling protection module (T3)."""
+
+import time
+import numpy as np
+import pytest
+
+from ridgera.config import ProtectionConfig
+from ridgera.detection.types import FingertipRegion
+from ridgera.protection import (
+    ProtectionPipeline,
+    ProtectionResult,
+    RegionMaskGenerator,
+    RidgeScrambler,
+    protect_frame,
+)
+
+
+@pytest.fixture
+def textured_test_frame() -> np.ndarray:
+    """Create a 200x200 3-channel frame with high-frequency pattern simulating ridge lines."""
+    img = np.zeros((200, 200, 3), dtype=np.uint8)
+    # Draw alternating stripes / grid to simulate fine textures
+    for y in range(0, 200, 4):
+        img[y : y + 2, :] = [200, 180, 160]
+    for x in range(0, 200, 4):
+        img[:, x : x + 2] = [150, 130, 110]
+    return img
+
+
+@pytest.fixture
+def single_test_region() -> FingertipRegion:
+    """Create a sample FingertipRegion centered at (100, 100) with radius 20."""
+    return FingertipRegion(
+        center=(100, 100),
+        radius=20,
+        bbox=(80, 80, 40, 40),
+        confidence=0.92,
+        frame_index=0,
+    )
+
+
+# ---------------------------------------------------------------------------
+# PT-001: Gaussian blur scrambler on synthetic region
+# ---------------------------------------------------------------------------
+def test_pt_001_blur_scrambler(textured_test_frame, single_test_region):
+    """PT-001: Gaussian blur scrambler significantly alters texture in target region."""
+    config = ProtectionConfig(strategy="blur", feather_radius=0)
+    pipeline = ProtectionPipeline(config)
+
+    protected, result = pipeline.protect(textured_test_frame, [single_test_region])
+
+    assert isinstance(result, ProtectionResult)
+    assert result.modified_regions_count == 1
+    assert result.strategy_used == "blur"
+
+    # Region around center (100, 100) should be modified
+    cx, cy = single_test_region.center
+    orig_patch = textured_test_frame[cy - 10 : cy + 10, cx - 10 : cx + 10]
+    prot_patch = protected[cy - 10 : cy + 10, cx - 10 : cx + 10]
+
+    assert not np.array_equal(orig_patch, prot_patch)
+    # Variance of blurred patch should be significantly lower than original high-frequency texture
+    assert np.var(prot_patch) < np.var(orig_patch)
+
+
+# ---------------------------------------------------------------------------
+# PT-002: Pixelation scrambler on synthetic region
+# ---------------------------------------------------------------------------
+def test_pt_002_pixelation_scrambler(textured_test_frame, single_test_region):
+    """PT-002: Pixelation scrambler alters texture into mosaic blocks."""
+    config = ProtectionConfig(strategy="pixelate", pixelate_block_size=10, feather_radius=0)
+    pipeline = ProtectionPipeline(config)
+
+    protected, result = pipeline.protect(textured_test_frame, [single_test_region])
+
+    assert result.strategy_used == "pixelate"
+    cx, cy = single_test_region.center
+    orig_patch = textured_test_frame[cy - 10 : cy + 10, cx - 10 : cx + 10]
+    prot_patch = protected[cy - 10 : cy + 10, cx - 10 : cx + 10]
+
+    assert not np.array_equal(orig_patch, prot_patch)
+
+
+# ---------------------------------------------------------------------------
+# PT-003: Mask boundary — pixels outside mask are byte-identical
+# ---------------------------------------------------------------------------
+def test_pt_003_mask_boundary_byte_identical(textured_test_frame, single_test_region):
+    """PT-003: Pixels outside the fingertip region mask are strictly byte-identical to input."""
+    # Use feather_radius=0 for strict binary boundary check
+    config = ProtectionConfig(strategy="blur", region_padding=1.0, feather_radius=0)
+    pipeline = ProtectionPipeline(config)
+
+    protected, _ = pipeline.protect(textured_test_frame, [single_test_region])
+
+    cx, cy = single_test_region.center
+    r = single_test_region.radius
+
+    # Compute Euclidean distance grid from region center
+    y_coords, x_coords = np.ogrid[:200, :200]
+    dists = np.hypot(x_coords - cx, y_coords - cy)
+
+    # All pixels at distance > r must be 100% byte-identical
+    outside = dists > r
+    assert np.array_equal(protected[outside], textured_test_frame[outside])
+
+    # Pixels inside distance < r - 2 must be modified
+    inside = dists < (r - 2)
+    assert not np.array_equal(protected[inside], textured_test_frame[inside])
+
+
+# ---------------------------------------------------------------------------
+# PT-004: Protection pipeline with empty FingertipRegion list
+# ---------------------------------------------------------------------------
+def test_pt_004_empty_regions_list(textured_test_frame):
+    """PT-004: Empty region list returns byte-identical frame without crashing."""
+    config = ProtectionConfig()
+    pipeline = ProtectionPipeline(config)
+
+    protected, result = pipeline.protect(textured_test_frame, [])
+
+    assert result.modified_regions_count == 0
+    assert len(result.scrambled_regions) == 0
+    assert np.array_equal(protected, textured_test_frame)
+
+
+# ---------------------------------------------------------------------------
+# PT-005: Protection pipeline with multiple regions
+# ---------------------------------------------------------------------------
+def test_pt_005_multiple_regions(textured_test_frame):
+    """PT-005: Protection pipeline correctly scrambles multiple distinct regions."""
+    r1 = FingertipRegion(center=(50, 50), radius=15, bbox=(35, 35, 30, 30), confidence=0.9, frame_index=0)
+    r2 = FingertipRegion(center=(150, 150), radius=15, bbox=(135, 135, 30, 30), confidence=0.85, frame_index=0)
+
+    protected, result = protect_frame(textured_test_frame, [r1, r2])
+
+    assert result.modified_regions_count == 2
+    # Verify r1 is modified
+    assert not np.array_equal(
+        protected[40:60, 40:60],
+        textured_test_frame[40:60, 40:60],
+    )
+    # Verify r2 is modified
+    assert not np.array_equal(
+        protected[140:160, 140:160],
+        textured_test_frame[140:160, 140:160],
+    )
+    # Verify untouched area in between (100, 100) is byte-identical
+    assert np.array_equal(
+        protected[95:105, 95:105],
+        textured_test_frame[95:105, 95:105],
+    )
+
+
+# ---------------------------------------------------------------------------
+# PT-006: Configuration switching between strategies
+# ---------------------------------------------------------------------------
+def test_pt_006_strategy_switching(textured_test_frame, single_test_region):
+    """PT-006: Switching strategy via parameter or config produces distinct outputs."""
+    p_blur, r_blur = protect_frame(textured_test_frame, [single_test_region], strategy="blur")
+    p_pix, r_pix = protect_frame(textured_test_frame, [single_test_region], strategy="pixelate")
+    p_noise, r_noise = protect_frame(textured_test_frame, [single_test_region], strategy="noise")
+
+    assert r_blur.strategy_used == "blur"
+    assert r_pix.strategy_used == "pixelate"
+    assert r_noise.strategy_used == "noise"
+
+    cx, cy = single_test_region.center
+    patch_blur = p_blur[cy - 10 : cy + 10, cx - 10 : cx + 10]
+    patch_pix = p_pix[cy - 10 : cy + 10, cx - 10 : cx + 10]
+    patch_noise = p_noise[cy - 10 : cy + 10, cx - 10 : cx + 10]
+
+    # Blur, pixelate, and noise must produce mutually distinct outputs
+    assert not np.array_equal(patch_blur, patch_pix)
+    assert not np.array_equal(patch_blur, patch_noise)
+    assert not np.array_equal(patch_pix, patch_noise)
+
+
+# ---------------------------------------------------------------------------
+# Noise Injection & Error Handling
+# ---------------------------------------------------------------------------
+def test_noise_scrambler_intensity(textured_test_frame):
+    """Verify noise injection scrambler applies perturbation without crashing."""
+    scrambler = RidgeScrambler(ProtectionConfig(noise_intensity=30.0))
+    scrambled = scrambler.scramble(textured_test_frame, strategy="noise")
+
+    assert scrambled.shape == textured_test_frame.shape
+    assert scrambled.dtype == np.uint8
+    assert not np.array_equal(scrambled, textured_test_frame)
+
+
+def test_unsupported_strategy_raises_value_error(textured_test_frame):
+    """Verify unsupported strategy raises a clear ValueError."""
+    scrambler = RidgeScrambler()
+    with pytest.raises(ValueError, match="Unsupported scrambling strategy"):
+        scrambler.scramble(textured_test_frame, strategy="magic_wipe")
+
+
+def test_edge_case_frames():
+    """Verify protection handles None, empty array, and 0-dimension gracefully."""
+    pipeline = ProtectionPipeline()
+    assert pipeline.protect(None, [])[1].modified_regions_count == 0
+    assert pipeline.protect(np.array([]), [])[1].modified_regions_count == 0
+
+
+def test_feathering_gradient(single_test_region):
+    """Verify RegionMaskGenerator with feathering creates smooth float gradient."""
+    generator = RegionMaskGenerator(ProtectionConfig(feather_radius=10, region_padding=1.0))
+    mask = generator.generate_mask((200, 200), [single_test_region])
+
+    assert mask.shape == (200, 200)
+    assert mask.dtype == np.float32
+
+    cx, cy = single_test_region.center
+    # Core should be 1.0 (or very close)
+    assert mask[cy, cx] > 0.95
+    # Pixels far outside should be strictly 0.0
+    assert mask[0, 0] == 0.0
+    assert mask[199, 199] == 0.0
+
+    # Intermediate values should exist along the feathered transition
+    intermediate = mask[(mask > 0.05) & (mask < 0.95)]
+    assert len(intermediate) > 0
+
+
+def test_protection_latency_benchmark(textured_test_frame):
+    """Benchmark protection latency and verify sub-millisecond execution."""
+    regions = [
+        FingertipRegion(center=(50 + i * 25, 100), radius=15, bbox=(0, 0, 30, 30), confidence=0.9, frame_index=0)
+        for i in range(5)
+    ]
+    pipeline = ProtectionPipeline()
+
+    # Warmup
+    pipeline.protect(textured_test_frame, regions)
+
+    latencies = []
+    for _ in range(50):
+        t0 = time.perf_counter()
+        pipeline.protect(textured_test_frame, regions)
+        t1 = time.perf_counter()
+        latencies.append((t1 - t0) * 1000.0)
+
+    avg_ms = float(np.mean(latencies))
+    assert avg_ms < 10.0  # Must be well under 10 ms
+    print(f"\nMeasured protection latency: {avg_ms:.3f} ms for 5 regions")

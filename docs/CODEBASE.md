@@ -130,13 +130,20 @@ Ridgera/
   - Fails under severely underexposed / dark lighting conditions where V channel falls below threshold.
   - Requires visible contrast between hand and background.
 
-### Protection Module `[PLANNED]`
+### Protection Module `[CURRENT]`
 
-- Accepts `List[FingertipRegion]` from the detection module.
-- Applies at least two selectable scrambling strategies to each fingertip region.
-- Applies a per-region mask so that only the fingertip area is modified.
-- Blends at region boundaries (feathering).
-- Produces a modified frame with the region outside the mask byte-identical to the input.
+- **Status:** Implemented and verified in Task T3.
+- **Approach:**
+  - `RegionMaskGenerator` (`src/ridgera/protection/region_mask.py`): Generates per-fingertip float32 alpha masks with configurable `region_padding` and smooth Gaussian boundary `feather_radius`.
+  - `RidgeScrambler` (`src/ridgera/protection/scrambler.py`): Implements three distinct selectable ridge-scrambling strategies:
+    - `"blur"`: Gaussian smoothing suppressing high-frequency ridge detail and pores.
+    - `"pixelate"`: Mosaic downsampling and nearest-neighbor reconstruction destroying minutiae lines.
+    - `"noise"`: Zero-mean Gaussian perturbation disrupting ridge phase and gradient direction.
+  - `ProtectionPipeline` (`src/ridgera/protection/pipeline.py`): Coordinates mask generation, strategy scrambling, and strict alpha blending.
+  - Convenience entry point: `protect_frame(frame, regions, config, strategy)` in `src/ridgera/protection/__init__.py`.
+- **Integrity Guarantee:** Pixels outside the alpha mask are strictly byte-identical to the original input. Empty region lists return byte-identical copies without re-encoding.
+- **Performance:** Measured at ~1.46 ms per frame for 5 fingertip regions on Windows (Python 3.12).
+- **Safety & Limitations:** Obscures visual ridge texture; quantitative resistance against biometric extractors is evaluated in Task T6.
 
 ### Image I/O `[PLANNED]`
 

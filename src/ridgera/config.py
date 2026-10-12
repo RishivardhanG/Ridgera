@@ -51,8 +51,17 @@ class ProtectionConfig:
     # Radius multiplier for expanding the affected fingertip region
     region_padding: float = 1.2
 
-    # Blending feather radius in pixels
+    # Blending feather radius in pixels (0 for hard edge)
     feather_radius: int = 5
+
+    # Gaussian blur kernel size (odd integer >= 3)
+    blur_kernel_size: int = 25
+
+    # Pixelation downsampling block size in pixels
+    pixelate_block_size: int = 12
+
+    # Noise perturbation standard deviation intensity
+    noise_intensity: float = 40.0
 
 
 @dataclass
