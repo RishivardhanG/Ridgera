@@ -89,3 +89,7 @@ desktop.ini
 samples/output/
 *.log
 local_test_output/
+
+# Agent Customizations & Skills (Local Only)
+.agents/
+

@@ -30,11 +30,13 @@ This document provides a concise, high-level overview of project completion stat
 - [x] **T3 — Ridge-Scrambling Protection Module** (`COMPLETE`)
   - Selectable blur, pixelation, noise, and imperceptible sub-pixel adversarial ridge disruption (`disrupt`) with zero-boundary displacement guarantee (100% clean, crisp natural contours). Verified across 12 protection tests (36 total passing in suite).
 
-### Phase 2: File-Based Processing Pipelines
+### Phase 2: File-Based Pipelines & Web Studio
 - [ ] **T4 — Still Image Processing** (`PENDING`)
   - Standalone CLI command `ridgera protect-image` to process and save protected JPEG/PNG images.
 - [ ] **T5 — Video File Processing** (`PENDING`)
   - Standalone CLI command `ridgera protect-video` to process and export protected MP4 files frame-by-frame.
+- [ ] **T5.1 — Professional Minimalist Web Studio** (`PENDING`)
+  - Clean, minimalist web interface with authentic landing page and working section categorizing live camera, still image, and video protection without AI clichés or fake stats.
 
 ### Phase 3: Empirical Evaluation & Benchmarking
 - [ ] **T6 — Detection & Protection Evaluation** (`PENDING`)
