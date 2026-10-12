@@ -1,7 +1,15 @@
 """Shared pytest fixtures for Ridgera test suite."""
 
-import pytest
+import os
+import sys
+
+# Ensure src directory is always on sys.path for test runners and language servers
+_SRC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
 import numpy as np
+import pytest
 from ridgera.config import AppConfig, DetectionConfig, ProtectionConfig
 
 
