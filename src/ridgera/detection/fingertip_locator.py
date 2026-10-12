@@ -89,8 +89,9 @@ class FingertipLocator:
 
         # 2. Inspect defect endpoints (peaks on either side of finger web valleys)
         if hand.defects is not None and len(hand.defects) > 0:
-            for i in range(len(hand.defects)):
-                s_idx, e_idx, f_idx, depth_fixed = hand.defects[i, 0]
+            defects_mat = hand.defects.reshape(-1, 4)
+            for row in defects_mat:
+                s_idx, e_idx, f_idx, depth_fixed = row
                 depth = depth_fixed / 256.0
                 if depth < self.config.min_defect_depth:
                     continue

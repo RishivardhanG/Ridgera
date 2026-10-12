@@ -2,10 +2,13 @@
 
 Supports:
 1. Live Interactive Video Mode (--live):
-   Streams webcam at 30+ FPS, performs real-time fingertip detection, applies
-   selectable ridge scrambling (blur, pixelate, noise), renders structural detection
-   geometry (contours, palm center, skeletal rays, fingertip targets), and allows
-   interactive strategy and diagnostic toggling via keyboard.
+   Streams webcam at 30+ FPS. Supports dual backends:
+   - "mediapipe": Matches the web console reference. Detects 3D landmarks, bone
+     connections, palm normal orientation, and extended fingertips under any lighting
+     (including pitch-dark rooms with monitor light, extreme close-up, and bright daylight).
+   - "opencv": Lighting-adaptive non-AI baseline using CLAHE, HSV/YCrCb, and convex hull.
+   Hotkeys allow switching backends [T], toggling skeleton structure [D], cycling
+   scrambler [S], and capturing snapshots [SPACE] on the fly!
 2. Still Image Mode (default for image files or --snapshot):
    Loads an image or captures a single webcam frame and saves a side-by-side
    before/after comparison image.
@@ -15,12 +18,16 @@ import argparse
 import os
 import sys
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 
 from ridgera.config import AppConfig
-from ridgera.detection import FingertipDetector
+from ridgera.detection import (
+    FingertipDetector,
+    HAS_MEDIAPIPE,
+    MediaPipeDetector,
+)
 from ridgera.detection.types import FingertipRegion, HandContour
 from ridgera.protection import ProtectionPipeline
 
@@ -29,7 +36,7 @@ class JitterFilterEMA:
     """Exponential Moving Average (EMA) smoother for fingertip coordinates.
 
     Inspired by the Ridgera web prototype reference (alpha=0.40). Eliminates
-    inter-frame camera jitter for stable boundary masking and visualization.
+    inter-frame camera jitter for rock-solid boundary masking and visualization.
     """
 
     def __init__(self, alpha: float = 0.40):
@@ -82,95 +89,135 @@ class JitterFilterEMA:
         return smoothed_regions
 
 
-def draw_structural_detection(
+def draw_mediapipe_structure(
+    frame: np.ndarray,
+    hand_records: List[Dict[str, Any]],
+    regions: List[FingertipRegion],
+) -> None:
+    """Draw MediaPipe 3D skeletal bones, palm center, and fingertip tags (matching web console)."""
+    h, w = frame.shape[:2]
+
+    # Standard 21 MediaPipe hand connections
+    connections = [
+        (0, 1), (1, 2), (2, 3), (3, 4),        # Thumb
+        (0, 5), (5, 6), (6, 7), (7, 8),        # Index
+        (5, 9), (9, 10), (10, 11), (11, 12),   # Middle
+        (9, 13), (13, 14), (14, 15), (15, 16), # Ring
+        (13, 17), (17, 18), (18, 19), (19, 20),# Pinky
+        (0, 17),                               # Base palm
+    ]
+
+    for record in hand_records:
+        lms = record.get("landmarks")
+        if not lms:
+            continue
+
+        # Draw bone connectors (matching web console cyan)
+        for idx1, idx2 in connections:
+            pt1 = lms.landmark[idx1]
+            pt2 = lms.landmark[idx2]
+            p1_px = (int(pt1.x * w), int(pt1.y * h))
+            p2_px = (int(pt2.x * w), int(pt2.y * h))
+            cv2.line(frame, p1_px, p2_px, (14, 165, 233), 1, cv2.LINE_AA)
+
+        # Draw landmark joints
+        for pt in lms.landmark:
+            px = int(pt.x * w)
+            py = int(pt.y * h)
+            cv2.circle(frame, (px, py), 2, (0, 255, 204), -1)
+
+        # Draw palm center
+        px, py = record.get("palm_center", (0, 0))
+        pr = record.get("palm_radius", 15)
+        cv2.circle(frame, (px, py), pr, (14, 165, 233), 1, cv2.LINE_AA)
+        cv2.circle(frame, (px, py), 4, (14, 165, 233), -1)
+
+    # Draw secured fingertip tags
+    finger_names = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"]
+    for r in regions:
+        cx, cy = r.center
+        rad = r.radius
+        cv2.circle(frame, (cx, cy), rad, (16, 185, 129), 2, cv2.LINE_AA)
+        cv2.circle(frame, (cx, cy), 3, (16, 185, 129), -1)
+
+        fname = finger_names[r.finger_index] if 0 <= r.finger_index < len(finger_names) else f"TIP {r.finger_index+1}"
+        tag_text = f"{fname} SECURED"
+        tag_y = max(18, cy - rad - 6)
+        cv2.rectangle(frame, (cx - 45, tag_y - 12), (cx + 45, tag_y + 4), (10, 14, 20), -1)
+        cv2.rectangle(frame, (cx - 45, tag_y - 12), (cx + 45, tag_y + 4), (16, 185, 129), 1)
+        cv2.putText(frame, tag_text, (cx - 42, tag_y), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (240, 240, 240), 1, cv2.LINE_AA)
+
+
+def draw_opencv_structure(
     frame: np.ndarray,
     hands: List[HandContour],
     regions: List[FingertipRegion],
 ) -> None:
-    """Draw rich structural hand geometry and fingertip targets.
-
-    Visualizes:
-    - Hand contour outline
-    - Convex hull boundary
-    - Palm center and inscribed palm circle
-    - Skeletal bone rays radiating from palm to each fingertip
-    - Fingertip target bounds with confidence and identifier tags
-    """
+    """Draw OpenCV contour, convex hull, and palm ray geometry."""
     for hand in hands:
-        # 1. Hand contour outline (fine cyan line)
         if hand.contour is not None and len(hand.contour) > 0:
             cv2.drawContours(frame, [hand.contour], -1, (220, 200, 50), 1, cv2.LINE_AA)
 
-        # 2. Convex hull perimeter (subtle dashed/fine amber)
         if hand.hull is not None and len(hand.hull) > 0:
             cv2.drawContours(frame, [hand.hull], -1, (240, 140, 30), 1, cv2.LINE_AA)
 
-        # 3. Palm center and inscribed palm circle
         px, py = hand.palm_center
         pr = int(max(4, hand.palm_radius))
         cv2.circle(frame, (px, py), pr, (14, 165, 233), 1, cv2.LINE_AA)
         cv2.circle(frame, (px, py), 4, (14, 165, 233), -1)
-        cv2.putText(
-            frame,
-            f"PALM (R:{pr})",
-            (px - 28, py + pr + 16),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.38,
-            (14, 165, 233),
-            1,
-            cv2.LINE_AA,
-        )
 
-        # 4. Skeletal bone rays from palm center to detected fingertips
         for r in regions:
             if r.hand_index == getattr(hand, "hand_index", 0):
                 cv2.line(frame, (px, py), r.center, (14, 165, 233), 2, cv2.LINE_AA)
 
-    # 5. Fingertip target indicators & tags
-    for i, r in enumerate(regions):
+    for r in regions:
         cx, cy = r.center
         rad = r.radius
-
-        # Target bounding ring
         cv2.circle(frame, (cx, cy), rad, (16, 185, 129), 2, cv2.LINE_AA)
         cv2.circle(frame, (cx, cy), 3, (16, 185, 129), -1)
-
-        # Tag badge
         tip_label = f"TIP {r.finger_index + 1} | {int(r.confidence * 100)}%"
         tag_y = max(18, cy - rad - 6)
         cv2.rectangle(frame, (cx - 40, tag_y - 12), (cx + 40, tag_y + 4), (10, 14, 20), -1)
         cv2.rectangle(frame, (cx - 40, tag_y - 12), (cx + 40, tag_y + 4), (16, 185, 129), 1)
-        cv2.putText(
-            frame,
-            tip_label,
-            (cx - 36, tag_y),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.36,
-            (240, 240, 240),
-            1,
-            cv2.LINE_AA,
-        )
+        cv2.putText(frame, tip_label, (cx - 36, tag_y), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (240, 240, 240), 1, cv2.LINE_AA)
 
 
 def run_live_protection(
     camera_index: int = 0,
     strategy: str = "blur",
+    backend: str = "auto",
     mirror: bool = True,
     config: Optional[AppConfig] = None,
 ) -> int:
     """Run real-time continuous webcam detection and ridge scrambling in an OpenCV window."""
     app_cfg = config or AppConfig()
-    app_cfg.detection.min_contour_area = 2500  # Responsive arm's-length webcam detection
-    detector = FingertipDetector(app_cfg.detection)
     pipeline = ProtectionPipeline(app_cfg.protection)
     smoother = JitterFilterEMA(alpha=0.40)
 
+    # Initialize detectors
+    mp_detector: Optional[MediaPipeDetector] = None
+    if HAS_MEDIAPIPE:
+        try:
+            mp_detector = MediaPipeDetector(max_num_hands=2, min_detection_confidence=0.15, min_tracking_confidence=0.15)
+        except Exception as e:
+            print(f"[*] MediaPipe initialization notice: {e}", file=sys.stderr)
+
+    cv_detector = FingertipDetector(app_cfg.detection)
+
+    # Choose active backend
+    if backend.lower() == "mediapipe" and mp_detector is not None:
+        active_backend = "mediapipe"
+    elif backend.lower() == "opencv":
+        active_backend = "opencv"
+    else:
+        active_backend = "mediapipe" if mp_detector is not None else "opencv"
+
     print("=" * 65)
-    print("   RIDGERA — LIVE DETECTION & SCRAMBLING STREAM (PHASE 1)")
+    print("   RIDGERA — LIVE DETECTION & SCRAMBLING STREAM")
     print("=" * 65)
+    print(f"[*] Active Detection Backend: {active_backend.upper()}")
     print(f"[*] Opening webcam device {camera_index}...")
 
-    # On Windows, try DirectShow first for fast startup
     cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
     if not cap.isOpened():
         cap = cv2.VideoCapture(camera_index)
@@ -182,18 +229,19 @@ def run_live_protection(
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 
-    window_name = "Ridgera Live Protection Engine — Phase 1"
+    window_name = "Ridgera Live Protection Engine"
     cv2.namedWindow(window_name, cv2.WINDOW_AUTOSIZE)
 
     strategies = ["blur", "pixelate", "noise"]
     current_strat_idx = strategies.index(strategy) if strategy in strategies else 0
     show_hud = True
-    show_structure = True  # Toggle for skeletal structure & contour lines
+    show_structure = True
     frame_times: List[float] = []
 
     print("[*] Stream active! Keyboard Controls:")
     print("      [Q] / [ESC] : Quit")
-    print("      [D]         : Toggle Structural Detection Visualizer (Skeleton & Outline)")
+    print("      [T]         : Toggle Backend (MediaPipe <-> OpenCV)")
+    print("      [D]         : Toggle Structural Skeleton / Contour Guides")
     print("      [S]         : Cycle Scrambler (Blur -> Pixelate -> Noise)")
     print("      [B]         : Switch to Gaussian Blur")
     print("      [P]         : Switch to Pixelate")
@@ -208,32 +256,42 @@ def run_live_protection(
             t_start = time.perf_counter()
             ret, frame = cap.read()
             if not ret or frame is None:
-                print("Warning: Dropped camera frame.", file=sys.stderr)
                 time.sleep(0.01)
                 continue
 
             if mirror:
                 frame = cv2.flip(frame, 1)
 
-            # 1. Detection: Extract fingertips and hand structural geometry
+            # 1. Detection
             t_det0 = time.perf_counter()
-            try:
-                raw_regions, hands = detector.detect_with_hands(frame)
-                regions = smoother.smooth(raw_regions)
-            except Exception as e:
-                raw_regions, hands, regions = [], [], []
+            raw_regions: List[FingertipRegion] = []
+            mp_records: List[Dict[str, Any]] = []
+            cv_hands: List[HandContour] = []
+
+            if active_backend == "mediapipe" and mp_detector is not None:
+                try:
+                    raw_regions, mp_records = mp_detector.detect_with_hands(frame)
+                except Exception:
+                    raw_regions, mp_records = [], []
+            else:
+                try:
+                    raw_regions, cv_hands = cv_detector.detect_with_hands(frame)
+                except Exception:
+                    raw_regions, cv_hands = [], []
+
+            regions = smoother.smooth(raw_regions)
             t_det = (time.perf_counter() - t_det0) * 1000.0
 
-            # 2. Protection: Scramble ridges inside detected fingertip masks
+            # 2. Protection: Scramble fingerprint ridges inside detected masks
             cur_strat = strategies[current_strat_idx]
             t_prot0 = time.perf_counter()
             try:
                 display_frame, prot_result = pipeline.protect(frame, regions, strategy=cur_strat)
-            except Exception as e:
+            except Exception:
                 display_frame = frame.copy()
             t_prot = (time.perf_counter() - t_prot0) * 1000.0
 
-            # 3. Calculate FPS & Latency
+            # 3. Compute FPS & Latency
             now = time.perf_counter()
             frame_times.append(now)
             if len(frame_times) > 30:
@@ -245,11 +303,14 @@ def run_live_protection(
             )
             total_latency = (now - t_start) * 1000.0
 
-            # 4. Optional: Draw structural detection geometry
-            if show_structure and (hands or regions):
-                draw_structural_detection(display_frame, hands, regions)
+            # 4. Optional: Draw structural skeleton / contour guides
+            if show_structure and regions:
+                if active_backend == "mediapipe":
+                    draw_mediapipe_structure(display_frame, mp_records, regions)
+                else:
+                    draw_opencv_structure(display_frame, cv_hands, regions)
 
-            # 5. Optional HUD telemetry overlay
+            # 5. Telemetry HUD overlay
             if show_hud:
                 h_img, w_img = display_frame.shape[:2]
                 banner = display_frame.copy()
@@ -257,35 +318,42 @@ def run_live_protection(
                 cv2.addWeighted(banner, 0.75, display_frame, 0.25, 0, display_frame)
 
                 # Telemetry text
-                strat_text = f"MODE: {cur_strat.upper()}"
-                cv2.putText(display_frame, strat_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (14, 165, 233), 2)
+                mode_col = (14, 165, 233) if active_backend == "mediapipe" else (240, 180, 50)
+                backend_text = f"[{active_backend[:4].upper()}] {cur_strat.upper()}"
+                cv2.putText(display_frame, backend_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, mode_col, 2)
 
                 fps_text = f"{fps:.1f} FPS"
-                cv2.putText(display_frame, fps_text, (185, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (16, 185, 129), 2)
+                cv2.putText(display_frame, fps_text, (185, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (16, 185, 129), 2)
 
-                struct_badge = "STRUCT: ON" if show_structure else "STRUCT: OFF"
+                struct_badge = "SKELETON: ON" if show_structure else "SKELETON: OFF"
                 struct_col = (16, 185, 129) if show_structure else (120, 120, 120)
-                cv2.putText(display_frame, struct_badge, (285, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.45, struct_col, 1)
+                cv2.putText(display_frame, struct_badge, (285, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, struct_col, 1)
 
                 lat_text = f"LAT: {total_latency:.1f}ms"
-                cv2.putText(display_frame, lat_text, (410, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (200, 200, 200), 1)
+                cv2.putText(display_frame, lat_text, (425, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (200, 200, 200), 1)
 
-                hands_text = f"{len(regions)} PRINT(S)"
+                hands_text = f"{len(regions)} SECURED"
                 hands_col = (16, 185, 129) if regions else (140, 140, 140)
-                cv2.putText(display_frame, hands_text, (w_img - 130, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, hands_col, 2)
+                cv2.putText(display_frame, hands_text, (w_img - 130, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.52, hands_col, 2)
 
                 # Bottom control guide
                 cv2.rectangle(display_frame, (0, h_img - 24), (w_img, h_img), (8, 10, 16), -1)
-                guide_text = "[Q] Quit | [D] Structure | [S] Strategy | [B] Blur | [P] Pixel | [N] Noise | [SPACE] Snap"
-                cv2.putText(display_frame, guide_text, (15, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (180, 180, 180), 1)
+                guide_text = "[Q] Quit | [T] Backend | [D] Skeleton | [S] Strategy | [B] Blur | [P] Pixel | [SPACE] Snap"
+                cv2.putText(display_frame, guide_text, (15, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.37, (180, 180, 180), 1)
 
             cv2.imshow(window_name, display_frame)
 
             # Key controls
             key = cv2.waitKey(1) & 0xFF
-            if key in (ord("q"), ord("Q"), 27):  # Q or ESC
+            if key in (ord("q"), ord("Q"), 27):
                 print("[*] Stream terminated by user.")
                 break
+            elif key in (ord("t"), ord("T")):
+                if mp_detector is not None:
+                    active_backend = "opencv" if active_backend == "mediapipe" else "mediapipe"
+                    print(f"[*] Switched detection backend to: {active_backend.upper()}")
+                else:
+                    print("[*] MediaPipe not available; using OpenCV backend.")
             elif key in (ord("d"), ord("D")):
                 show_structure = not show_structure
                 print(f"[*] Structural Detection Visualizer: {'ON' if show_structure else 'OFF'}")
@@ -306,7 +374,7 @@ def run_live_protection(
                 print(f"[*] Mirror mode: {'ON' if mirror else 'OFF'}")
             elif key in (ord("h"), ord("H")):
                 show_hud = not show_hud
-            elif key == ord(" "):  # SPACE to snapshot
+            elif key == ord(" "):
                 os.makedirs("local_test_output", exist_ok=True)
                 snapshot_name = f"local_test_output/live_snapshot_{int(time.time())}.jpg"
                 cv2.imwrite(snapshot_name, display_frame)
@@ -315,6 +383,8 @@ def run_live_protection(
     finally:
         cap.release()
         cv2.destroyAllWindows()
+        if mp_detector:
+            mp_detector.close()
 
     return 0
 
@@ -323,6 +393,7 @@ def run_visual_protection(
     input_source: str,
     output_path: Optional[str] = None,
     strategy: str = "blur",
+    backend: str = "auto",
     side_by_side: bool = True,
     live: bool = False,
     config: Optional[AppConfig] = None,
@@ -332,13 +403,13 @@ def run_visual_protection(
         return run_live_protection(
             camera_index=0,
             strategy=strategy,
+            backend=backend,
             mirror=True,
             config=config,
         )
 
-    # Still image or single webcam snapshot processing
+    # Still image path
     app_cfg = config or AppConfig()
-    detector = FingertipDetector(app_cfg.detection)
     pipeline = ProtectionPipeline(app_cfg.protection)
 
     if input_source.lower() in ("webcam", "0"):
@@ -364,8 +435,23 @@ def run_visual_protection(
     h, w = frame.shape[:2]
     print(f"Input dimensions: {w}x{h}")
 
-    regions, hands = detector.detect_with_hands(frame)
-    print(f"Detected {len(regions)} fingertip regions across {len(hands)} hand(s).")
+    # Detection via MediaPipe or OpenCV
+    mp_detector = None
+    if backend in ("auto", "mediapipe") and HAS_MEDIAPIPE:
+        try:
+            mp_detector = MediaPipeDetector(static_image_mode=True)
+        except Exception:
+            mp_detector = None
+
+    if mp_detector is not None:
+        regions, mp_records = mp_detector.detect_with_hands(frame)
+        cv_hands = []
+    else:
+        cv_detector = FingertipDetector(app_cfg.detection)
+        regions, cv_hands = cv_detector.detect_with_hands(frame)
+        mp_records = []
+
+    print(f"Detected {len(regions)} fingertip regions.")
     for i, r in enumerate(regions):
         print(f"  Fingertip {i + 1}: center={r.center}, radius={r.radius}, confidence={r.confidence:.2f}")
 
@@ -377,7 +463,10 @@ def run_visual_protection(
 
     if side_by_side:
         marked_orig = frame.copy()
-        draw_structural_detection(marked_orig, hands, regions)
+        if mp_records:
+            draw_mediapipe_structure(marked_orig, mp_records, regions)
+        else:
+            draw_opencv_structure(marked_orig, cv_hands, regions)
 
         cv2.putText(marked_orig, "ORIGINAL + DETECTION", (20, 35), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
         cv2.putText(protected, f"PROTECTED ({strategy.upper()})", (20, 35), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
@@ -403,6 +492,12 @@ def main() -> None:
         help="Run continuous live video detection and scrambling stream in an interactive window",
     )
     parser.add_argument(
+        "--backend",
+        default="auto",
+        choices=["auto", "mediapipe", "opencv"],
+        help="Detection backend: 'auto' (MediaPipe if available, else OpenCV), 'mediapipe', or 'opencv'",
+    )
+    parser.add_argument(
         "--strategy",
         "-s",
         default="blur",
@@ -421,6 +516,7 @@ def main() -> None:
             input_source=args.input,
             output_path=args.output,
             strategy=args.strategy,
+            backend=args.backend,
             side_by_side=not args.single,
             live=args.live,
         )

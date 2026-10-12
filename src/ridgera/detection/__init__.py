@@ -135,12 +135,21 @@ def detect_fingertips(
     return detector.detect(frame, frame_index=frame_index)
 
 
+try:
+    from ridgera.detection.mediapipe_detector import HAS_MEDIAPIPE, MediaPipeDetector
+except ImportError:
+    HAS_MEDIAPIPE = False
+    MediaPipeDetector = None
+
+
 __all__ = [
     "FingertipDetector",
     "FingertipLocator",
     "FingertipRegion",
+    "HAS_MEDIAPIPE",
     "HandContour",
     "HandDetector",
+    "MediaPipeDetector",
     "SkinSegmentor",
     "detect_fingertips",
 ]
