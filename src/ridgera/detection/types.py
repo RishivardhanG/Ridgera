@@ -24,6 +24,12 @@ class FingertipRegion:
     # Frame index (0 for still image)
     frame_index: int = 0
 
+    # Finger index (0-4 for thumb to pinky, or detection candidate order)
+    finger_index: int = 0
+
+    # Hand index (0 for first hand, 1 for second hand)
+    hand_index: int = 0
+
 
 @dataclass
 class HandContour:

@@ -3,8 +3,9 @@
 Supports:
 1. Live Interactive Video Mode (--live):
    Streams webcam at 30+ FPS, performs real-time fingertip detection, applies
-   selectable ridge scrambling (blur, pixelate, noise), renders live HUD telemetry,
-   and allows interactive strategy switching via keyboard.
+   selectable ridge scrambling (blur, pixelate, noise), renders structural detection
+   geometry (contours, palm center, skeletal rays, fingertip targets), and allows
+   interactive strategy and diagnostic toggling via keyboard.
 2. Still Image Mode (default for image files or --snapshot):
    Loads an image or captures a single webcam frame and saves a side-by-side
    before/after comparison image.
@@ -20,7 +21,7 @@ import numpy as np
 
 from ridgera.config import AppConfig
 from ridgera.detection import FingertipDetector
-from ridgera.detection.types import FingertipRegion
+from ridgera.detection.types import FingertipRegion, HandContour
 from ridgera.protection import ProtectionPipeline
 
 
@@ -28,7 +29,7 @@ class JitterFilterEMA:
     """Exponential Moving Average (EMA) smoother for fingertip coordinates.
 
     Inspired by the Ridgera web prototype reference (alpha=0.40). Eliminates
-    inter-frame camera jitter for stable boundary masking.
+    inter-frame camera jitter for stable boundary masking and visualization.
     """
 
     def __init__(self, alpha: float = 0.40):
@@ -72,12 +73,83 @@ class JitterFilterEMA:
                         radius=sm_radius,
                         bbox=sm_bbox,
                         confidence=r.confidence,
+                        frame_index=r.frame_index,
                         finger_index=r.finger_index,
                         hand_index=r.hand_index,
                     )
                 )
 
         return smoothed_regions
+
+
+def draw_structural_detection(
+    frame: np.ndarray,
+    hands: List[HandContour],
+    regions: List[FingertipRegion],
+) -> None:
+    """Draw rich structural hand geometry and fingertip targets.
+
+    Visualizes:
+    - Hand contour outline
+    - Convex hull boundary
+    - Palm center and inscribed palm circle
+    - Skeletal bone rays radiating from palm to each fingertip
+    - Fingertip target bounds with confidence and identifier tags
+    """
+    for hand in hands:
+        # 1. Hand contour outline (fine cyan line)
+        if hand.contour is not None and len(hand.contour) > 0:
+            cv2.drawContours(frame, [hand.contour], -1, (220, 200, 50), 1, cv2.LINE_AA)
+
+        # 2. Convex hull perimeter (subtle dashed/fine amber)
+        if hand.hull is not None and len(hand.hull) > 0:
+            cv2.drawContours(frame, [hand.hull], -1, (240, 140, 30), 1, cv2.LINE_AA)
+
+        # 3. Palm center and inscribed palm circle
+        px, py = hand.palm_center
+        pr = int(max(4, hand.palm_radius))
+        cv2.circle(frame, (px, py), pr, (14, 165, 233), 1, cv2.LINE_AA)
+        cv2.circle(frame, (px, py), 4, (14, 165, 233), -1)
+        cv2.putText(
+            frame,
+            f"PALM (R:{pr})",
+            (px - 28, py + pr + 16),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.38,
+            (14, 165, 233),
+            1,
+            cv2.LINE_AA,
+        )
+
+        # 4. Skeletal bone rays from palm center to detected fingertips
+        for r in regions:
+            if r.hand_index == getattr(hand, "hand_index", 0):
+                cv2.line(frame, (px, py), r.center, (14, 165, 233), 2, cv2.LINE_AA)
+
+    # 5. Fingertip target indicators & tags
+    for i, r in enumerate(regions):
+        cx, cy = r.center
+        rad = r.radius
+
+        # Target bounding ring
+        cv2.circle(frame, (cx, cy), rad, (16, 185, 129), 2, cv2.LINE_AA)
+        cv2.circle(frame, (cx, cy), 3, (16, 185, 129), -1)
+
+        # Tag badge
+        tip_label = f"TIP {r.finger_index + 1} | {int(r.confidence * 100)}%"
+        tag_y = max(18, cy - rad - 6)
+        cv2.rectangle(frame, (cx - 40, tag_y - 12), (cx + 40, tag_y + 4), (10, 14, 20), -1)
+        cv2.rectangle(frame, (cx - 40, tag_y - 12), (cx + 40, tag_y + 4), (16, 185, 129), 1)
+        cv2.putText(
+            frame,
+            tip_label,
+            (cx - 36, tag_y),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.36,
+            (240, 240, 240),
+            1,
+            cv2.LINE_AA,
+        )
 
 
 def run_live_protection(
@@ -88,6 +160,7 @@ def run_live_protection(
 ) -> int:
     """Run real-time continuous webcam detection and ridge scrambling in an OpenCV window."""
     app_cfg = config or AppConfig()
+    app_cfg.detection.min_contour_area = 2500  # Responsive arm's-length webcam detection
     detector = FingertipDetector(app_cfg.detection)
     pipeline = ProtectionPipeline(app_cfg.protection)
     smoother = JitterFilterEMA(alpha=0.40)
@@ -115,10 +188,12 @@ def run_live_protection(
     strategies = ["blur", "pixelate", "noise"]
     current_strat_idx = strategies.index(strategy) if strategy in strategies else 0
     show_hud = True
+    show_structure = True  # Toggle for skeletal structure & contour lines
     frame_times: List[float] = []
 
     print("[*] Stream active! Keyboard Controls:")
     print("      [Q] / [ESC] : Quit")
+    print("      [D]         : Toggle Structural Detection Visualizer (Skeleton & Outline)")
     print("      [S]         : Cycle Scrambler (Blur -> Pixelate -> Noise)")
     print("      [B]         : Switch to Gaussian Blur")
     print("      [P]         : Switch to Pixelate")
@@ -140,16 +215,22 @@ def run_live_protection(
             if mirror:
                 frame = cv2.flip(frame, 1)
 
-            # 1. Detection
+            # 1. Detection: Extract fingertips and hand structural geometry
             t_det0 = time.perf_counter()
-            raw_regions = detector.detect(frame)
-            regions = smoother.smooth(raw_regions)
+            try:
+                raw_regions, hands = detector.detect_with_hands(frame)
+                regions = smoother.smooth(raw_regions)
+            except Exception as e:
+                raw_regions, hands, regions = [], [], []
             t_det = (time.perf_counter() - t_det0) * 1000.0
 
-            # 2. Protection
+            # 2. Protection: Scramble ridges inside detected fingertip masks
             cur_strat = strategies[current_strat_idx]
             t_prot0 = time.perf_counter()
-            display_frame, prot_result = pipeline.protect(frame, regions, strategy=cur_strat)
+            try:
+                display_frame, prot_result = pipeline.protect(frame, regions, strategy=cur_strat)
+            except Exception as e:
+                display_frame = frame.copy()
             t_prot = (time.perf_counter() - t_prot0) * 1000.0
 
             # 3. Calculate FPS & Latency
@@ -164,37 +245,39 @@ def run_live_protection(
             )
             total_latency = (now - t_start) * 1000.0
 
-            # 4. Optional HUD telemetry overlay
+            # 4. Optional: Draw structural detection geometry
+            if show_structure and (hands or regions):
+                draw_structural_detection(display_frame, hands, regions)
+
+            # 5. Optional HUD telemetry overlay
             if show_hud:
-                # Top telemetry banner
                 h_img, w_img = display_frame.shape[:2]
                 banner = display_frame.copy()
                 cv2.rectangle(banner, (0, 0), (w_img, 42), (8, 10, 16), -1)
                 cv2.addWeighted(banner, 0.75, display_frame, 0.25, 0, display_frame)
 
-                # Status & metrics text
+                # Telemetry text
                 strat_text = f"MODE: {cur_strat.upper()}"
-                cv2.putText(display_frame, strat_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (14, 165, 233), 2)
+                cv2.putText(display_frame, strat_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (14, 165, 233), 2)
 
                 fps_text = f"{fps:.1f} FPS"
-                cv2.putText(display_frame, fps_text, (190, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (16, 185, 129), 2)
+                cv2.putText(display_frame, fps_text, (185, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (16, 185, 129), 2)
 
-                lat_text = f"LAT: {total_latency:.1f}ms (det:{t_det:.1f}ms | scr:{t_prot:.1f}ms)"
-                cv2.putText(display_frame, lat_text, (300, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (200, 200, 200), 1)
+                struct_badge = "STRUCT: ON" if show_structure else "STRUCT: OFF"
+                struct_col = (16, 185, 129) if show_structure else (120, 120, 120)
+                cv2.putText(display_frame, struct_badge, (285, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.45, struct_col, 1)
+
+                lat_text = f"LAT: {total_latency:.1f}ms"
+                cv2.putText(display_frame, lat_text, (410, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (200, 200, 200), 1)
 
                 hands_text = f"{len(regions)} PRINT(S)"
                 hands_col = (16, 185, 129) if regions else (140, 140, 140)
                 cv2.putText(display_frame, hands_text, (w_img - 130, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, hands_col, 2)
 
-                # Draw diagnostic circular guides around active prints
-                for r in regions:
-                    cv2.circle(display_frame, r.center, r.radius, (14, 165, 233), 1, cv2.LINE_AA)
-                    cv2.circle(display_frame, r.center, 2, (14, 165, 233), -1)
-
                 # Bottom control guide
                 cv2.rectangle(display_frame, (0, h_img - 24), (w_img, h_img), (8, 10, 16), -1)
-                guide_text = "[Q] Quit | [S] Strategy | [B] Blur | [P] Pixel | [N] Noise | [M] Mirror | [SPACE] Snapshot"
-                cv2.putText(display_frame, guide_text, (15, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (180, 180, 180), 1)
+                guide_text = "[Q] Quit | [D] Structure | [S] Strategy | [B] Blur | [P] Pixel | [N] Noise | [SPACE] Snap"
+                cv2.putText(display_frame, guide_text, (15, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (180, 180, 180), 1)
 
             cv2.imshow(window_name, display_frame)
 
@@ -203,6 +286,9 @@ def run_live_protection(
             if key in (ord("q"), ord("Q"), 27):  # Q or ESC
                 print("[*] Stream terminated by user.")
                 break
+            elif key in (ord("d"), ord("D")):
+                show_structure = not show_structure
+                print(f"[*] Structural Detection Visualizer: {'ON' if show_structure else 'OFF'}")
             elif key in (ord("s"), ord("S")):
                 current_strat_idx = (current_strat_idx + 1) % len(strategies)
                 print(f"[*] Switched scrambling strategy to: {strategies[current_strat_idx]}")
@@ -278,8 +364,8 @@ def run_visual_protection(
     h, w = frame.shape[:2]
     print(f"Input dimensions: {w}x{h}")
 
-    regions = detector.detect(frame)
-    print(f"Detected {len(regions)} fingertip regions.")
+    regions, hands = detector.detect_with_hands(frame)
+    print(f"Detected {len(regions)} fingertip regions across {len(hands)} hand(s).")
     for i, r in enumerate(regions):
         print(f"  Fingertip {i + 1}: center={r.center}, radius={r.radius}, confidence={r.confidence:.2f}")
 
@@ -291,18 +377,7 @@ def run_visual_protection(
 
     if side_by_side:
         marked_orig = frame.copy()
-        for r in regions:
-            cv2.circle(marked_orig, r.center, r.radius, (0, 0, 255), 2)
-            cv2.putText(
-                marked_orig,
-                f"DETECTED ({r.confidence:.2f})",
-                (r.bbox[0], max(18, r.bbox[1] - 6)),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.5,
-                (0, 0, 255),
-                1,
-                cv2.LINE_AA,
-            )
+        draw_structural_detection(marked_orig, hands, regions)
 
         cv2.putText(marked_orig, "ORIGINAL + DETECTION", (20, 35), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
         cv2.putText(protected, f"PROTECTED ({strategy.upper()})", (20, 35), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)

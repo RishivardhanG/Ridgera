@@ -1,6 +1,6 @@
 """Conventional OpenCV-based finger and fingertip detection module."""
 
-from typing import List, Optional
+from typing import List, Optional, Tuple
 import numpy as np
 
 from ridgera.config import DetectionConfig
@@ -54,15 +54,60 @@ class FingertipDetector:
         all_regions: List[FingertipRegion] = []
         frame_shape = (frame.shape[0], frame.shape[1])
 
-        for hand in hands:
+        for h_idx, hand in enumerate(hands):
             regions = self.fingertip_locator.locate_fingertips(
                 hand=hand,
                 frame_shape=frame_shape,
                 frame_index=frame_index,
             )
+            for f_idx, r in enumerate(regions):
+                r.hand_index = h_idx
+                r.finger_index = f_idx
             all_regions.extend(regions)
 
         return all_regions
+
+    def detect_with_hands(
+        self, frame: np.ndarray, frame_index: int = 0
+    ) -> Tuple[List[FingertipRegion], List[HandContour]]:
+        """Detect visible fingertips along with extracted hand contours for structural visualization.
+
+        Args:
+            frame: Input BGR image array.
+            frame_index: Index of current frame.
+
+        Returns:
+            Tuple of (List[FingertipRegion], List[HandContour]).
+        """
+        if frame is None or not isinstance(frame, np.ndarray) or frame.size == 0:
+            return [], []
+
+        if len(frame.shape) < 2 or frame.shape[0] == 0 or frame.shape[1] == 0:
+            return [], []
+
+        skin_mask = self.skin_segmentor.segment_skin(frame)
+        if skin_mask.size == 0 or cv2_count_nonzero(skin_mask) == 0:
+            return [], []
+
+        hands = self.hand_detector.detect_hands(skin_mask)
+        if not hands:
+            return [], []
+
+        all_regions: List[FingertipRegion] = []
+        frame_shape = (frame.shape[0], frame.shape[1])
+
+        for h_idx, hand in enumerate(hands):
+            regions = self.fingertip_locator.locate_fingertips(
+                hand=hand,
+                frame_shape=frame_shape,
+                frame_index=frame_index,
+            )
+            for f_idx, r in enumerate(regions):
+                r.hand_index = h_idx
+                r.finger_index = f_idx
+            all_regions.extend(regions)
+
+        return all_regions, hands
 
 
 def cv2_count_nonzero(arr: np.ndarray) -> int:
