@@ -86,14 +86,14 @@ pytest tests/ -v
 | Document | Purpose |
 |----------|---------|
 | [PROGRESS.md](PROGRESS.md) | High-level completion dashboard and user to-do list |
-| [TODO.md](TODO.md) | Authoritative task tracking and acceptance criteria (T0–T22) |
-| [CODEBASE.md](CODEBASE.md) | Central technical reference and architecture details |
-| [ROADMAP.md](ROADMAP.md) | High-level phase, milestone, and dependency plan |
-| [PROJECT_SPEC.md](PROJECT_SPEC.md) | Functional, non-functional, and privacy requirements |
-| [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) | Architecture Decision Records (ADRs) |
-| [TESTING.md](TESTING.md) | Test catalog, smoke tests, and CI specifications |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor workflow, coding standards, and PR guidelines |
-| [CHANGELOG.md](CHANGELOG.md) | Chronological release and change log |
+| [docs/TODO.md](docs/TODO.md) | Authoritative task tracking and acceptance criteria (T0–T22) |
+| [docs/CODEBASE.md](docs/CODEBASE.md) | Central technical reference and architecture details |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | High-level phase, milestone, and dependency plan |
+| [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) | Functional, non-functional, and privacy requirements |
+| [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) | Architecture Decision Records (ADRs) |
+| [docs/TESTING.md](docs/TESTING.md) | Test catalog, smoke tests, and CI specifications |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Contributor workflow, coding standards, and PR guidelines |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Chronological release and change log |
 | [docs/PLATFORM_SUPPORT.md](docs/PLATFORM_SUPPORT.md) | Operating system virtual camera specifications and permissions |
 | [docs/AI_MODEL_PLAN.md](docs/AI_MODEL_PLAN.md) | Conditional Phase 7 AI evaluation and training plan |
 | [docs/SESSION_HANDOFF.md](docs/SESSION_HANDOFF.md) | Inter-session state handoff protocol |

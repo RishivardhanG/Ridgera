@@ -14,7 +14,7 @@ description: >-
 This skill governs how every AI model and developer executes an authorized task on the Ridgera project. It is model-independent: follow it exactly regardless of which Antigravity model is active.
 
 **Workspace root:** `d:/Rishivardhan/Ridgera/Ridgera/`  
-**Key documents:** `CODEBASE.md`, `TODO.md`, `PROJECT_SPEC.md`, `TECHNICAL_DECISIONS.md`, `docs/SESSION_HANDOFF.md`
+**Key documents:** `PROGRESS.md`, `docs/TODO.md`, `docs/CODEBASE.md`, `docs/PROJECT_SPEC.md`, `docs/TECHNICAL_DECISIONS.md`, `docs/SESSION_HANDOFF.md`
 
 ---
 
@@ -25,11 +25,12 @@ Read each file in order before touching a single line of code. Do not trust prev
 ### 1.1 Read the project documentation
 
 ```
-1. CODEBASE.md              — current repository structure, module boundaries, conventions
-2. TODO.md                  — task status, subtasks, acceptance criteria, dependencies
-3. PROJECT_SPEC.md          — functional and non-functional requirements
-4. TECHNICAL_DECISIONS.md   — open and decided architectural choices
-5. docs/SESSION_HANDOFF.md  — what was done last session and the next authorized action
+1. PROGRESS.md                 — overall task progress and user to-do checklist
+2. docs/CODEBASE.md            — current repository structure, module boundaries, conventions
+3. docs/TODO.md                — task status, subtasks, acceptance criteria, dependencies
+4. docs/PROJECT_SPEC.md        — functional and non-functional requirements
+5. docs/TECHNICAL_DECISIONS.md — open and decided architectural choices
+6. docs/SESSION_HANDOFF.md     — what was done last session and the next authorized action
 ```
 
 ### 1.2 Inspect the actual workspace
