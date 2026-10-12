@@ -371,3 +371,41 @@ def test_diverse_lighting_and_skin_tones():
         regs = detector.detect(img)
         assert len(regs) == expected_count, f"Failed for {name}: got {len(regs)}, expected {expected_count}"
 
+
+def test_high_res_adaptive_clustering():
+    """Regression test: verify scale-adaptive clustering avoids duplicate tips on large hand blobs."""
+    # Scale up hand to 1000x1000 with palm radius 140 and finger length 220
+    large_hand = create_synthetic_hand_image(
+        finger_angles=[0.0],
+        width=1000,
+        height=1000,
+        palm_center=(500, 640),
+        palm_radius=140,
+        finger_length=220,
+        finger_width=56,
+    )
+    detector = FingertipDetector(DetectionConfig(min_contour_area=5000.0))
+    regions = detector.detect(large_hand)
+
+    # Exactly 1 fingertip should be detected without duplicate clusters along the wide tip cap
+    assert len(regions) == 1
+    assert abs(regions[0].center[0] - 500) < 40
+    # Radius should be scale-adaptive and properly cover the larger finger
+    assert regions[0].radius >= 35
+
+
+def test_frame_boundary_exclusion():
+    """Regression test: verify points touching image borders (wrist/arm cutoff) are excluded."""
+    # Draw hand with an arm rectangle extending to the bottom border (y=500)
+    img = create_synthetic_hand_image(finger_angles=[0.0], width=500, height=500, palm_center=(250, 300))
+    # Add arm extending to bottom edge
+    cv2.rectangle(img, (220, 300), (280, 500), (140, 175, 220), -1)
+
+    detector = FingertipDetector(DetectionConfig(min_contour_area=3000.0))
+    regions = detector.detect(img)
+
+    # Fingertips detected should only be the extended finger, not the arm corners at y=499
+    assert len(regions) == 1
+    assert regions[0].center[1] < 250  # Must be fingertip at the top, not wrist at bottom
+
+

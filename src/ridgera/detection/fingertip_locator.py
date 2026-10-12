@@ -66,6 +66,7 @@ class FingertipLocator:
         contour_pts = hand.contour.reshape(-1, 2)
         n_contour = len(contour_pts)
 
+        border_margin = 5
         candidates: List[Tuple[Tuple[int, int], float]] = []
 
         # 1. Inspect convex hull vertices extending outward from palm
@@ -73,6 +74,15 @@ class FingertipLocator:
             hull_pts = hand.hull.reshape(-1, 2)
             for pt in hull_pts:
                 pt_tuple = (int(pt[0]), int(pt[1]))
+                # Ignore points touching image boundaries (wrist/arm frame truncation)
+                if (
+                    pt_tuple[0] <= border_margin
+                    or pt_tuple[0] >= w - border_margin
+                    or pt_tuple[1] <= border_margin
+                    or pt_tuple[1] >= h - border_margin
+                ):
+                    continue
+
                 dist = float(np.hypot(pt_tuple[0] - palm_center[0], pt_tuple[1] - palm_center[1]))
                 if dist > 1.15 * palm_radius:
                     candidates.append((pt_tuple, dist))
@@ -89,6 +99,14 @@ class FingertipLocator:
                 end_pt = (int(contour_pts[e_idx][0]), int(contour_pts[e_idx][1]))
 
                 for pt in (start_pt, end_pt):
+                    if (
+                        pt[0] <= border_margin
+                        or pt[0] >= w - border_margin
+                        or pt[1] <= border_margin
+                        or pt[1] >= h - border_margin
+                    ):
+                        continue
+
                     dist = float(np.hypot(pt[0] - palm_center[0], pt[1] - palm_center[1]))
                     if dist > 1.15 * palm_radius:
                         candidates.append((pt, dist))
@@ -99,7 +117,8 @@ class FingertipLocator:
         # 3. Cluster nearby candidate points to identify unique finger peaks
         # Sort candidates by radial distance from palm center descending
         candidates.sort(key=lambda c: c[1], reverse=True)
-        cluster_dist = self.config.cluster_distance
+        # Cluster distance scales adaptively with hand size (palm radius)
+        cluster_dist = max(self.config.cluster_distance, palm_radius * 0.25)
 
         clustered: List[Tuple[Tuple[int, int], float]] = []
         for pt, dist in candidates:
@@ -127,7 +146,8 @@ class FingertipLocator:
         selected = verified_candidates[: self.config.max_fingertips]
 
         # 5. Build FingertipRegion instances
-        estimated_radius = int(np.clip(palm_radius * 0.28, 12, 45))
+        max_radius = max(45, int(palm_radius * 0.45))
+        estimated_radius = int(np.clip(palm_radius * 0.28, 12, max_radius))
         regions: List[FingertipRegion] = []
 
         for pt, dist, angle in selected:

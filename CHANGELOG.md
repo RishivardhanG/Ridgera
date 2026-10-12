@@ -33,12 +33,15 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 - `src/ridgera/detection/fingertip_locator.py` — Fingertip coordinate localization via radial distance, defect analysis, clustering, and macro-angle peak verification (T2)
 - `src/ridgera/detection/__init__.py` — Unified `FingertipDetector` class and `detect_fingertips` convenience function (T2)
 - `src/ridgera/detection/types.py` — `HandContour` data class alongside `FingertipRegion` (T2)
-- `tests/test_detection.py` — 15 unit and integration tests DT-001 through DT-015 for conventional OpenCV detection (T2)
-
+- `tests/test_detection.py` — 17 unit and integration tests DT-001 through DT-015 plus regression tests for conventional OpenCV detection (T2)
+- `scripts/visualize_detection.py` — Visual inspection utility for image and webcam detection verification (T2)
 
 ### Fixed
 - `TODO.md` — T0 status corrected to `IN PROGRESS`; skill subtask T0.12b added (post-T0 validation)
 - `CODEBASE.md` — Typo corrected in section 10 heading (`implementated` → `implemented`) (post-T0 validation)
+- `src/ridgera/detection/fingertip_locator.py` — Scale-adaptive peak clustering distance ($0.25 \times R_{palm}$) preventing duplicate fingertip detections on high-resolution hands (T2 verification)
+- `src/ridgera/detection/fingertip_locator.py` — Frame boundary exclusion discarding false-positive wrist/arm cutoff vertices at image edges (T2 verification)
+- `src/ridgera/detection/fingertip_locator.py` — Scale-adaptive fingertip radius clamping allowing appropriate coverage on high-resolution hands (T2 verification)
 
 ### Changed
 - `PROJECT_SPEC.md` — Added public distribution, CLI entry point, clean install, CI, and repo hygiene requirements

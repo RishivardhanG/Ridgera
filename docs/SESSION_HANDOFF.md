@@ -30,7 +30,7 @@
 | Python environment | Configured in `.venv` (Python 3.12.10) |
 | Core dependencies | `numpy==2.5.4`, `opencv-python==4.14.0.94`, `pytest==9.1.1` (Zero ML / neural network frameworks) |
 | Package status | `ridgera==0.1.0.dev0` installed in editable mode (`pip install -e .`) |
-| Test suite status | 22/22 tests passing in 0.38s |
+| Test suite status | 24/24 tests passing in 0.42s |
 
 ---
 
@@ -39,8 +39,9 @@
 ### Created
 - `src/ridgera/detection/skin_segmentor.py` — Multi-color space (HSV + YCrCb hybrid) skin segmentor with Gaussian smoothing and morphological open/close filtering.
 - `src/ridgera/detection/hand_detector.py` — External contour extraction, area filtering, spatial centroid, convex hull, convexity defects, and Euclidean Distance Transform (Maximum Inscribed Circle) palm center/radius estimation.
-- `src/ridgera/detection/fingertip_locator.py` — Fingertip coordinate estimation via radial distance thresholding ($> 1.15 \times R_{palm}$), defect valley analysis, peak clustering by `cluster_distance`, and macro-contour angle verification.
-- `tests/test_detection.py` — 15 comprehensive unit and integration tests (DT-001 through DT-015) covering flesh tone detection, blank/white/noise frames, 0/1/2/5 fingers, multi-hand detection, decoded MP4 streaming, 5 diverse conditions, and latency benchmark.
+- `src/ridgera/detection/fingertip_locator.py` — Fingertip coordinate estimation via radial distance thresholding ($> 1.15 \times R_{palm}$), defect valley analysis, scale-adaptive peak clustering ($0.25 \times R_{palm}$), border artifact exclusion, and macro-contour angle verification.
+- `scripts/visualize_detection.py` — Visual inspection script for image files and webcam feeds.
+- `tests/test_detection.py` — 17 comprehensive unit, integration, and regression tests (DT-001 through DT-015 plus high-res and boundary exclusion tests).
 
 ### Modified
 - `src/ridgera/config.py` — Enhanced `DetectionConfig` with hybrid color space settings, morphological kernel sizes, defect depth, and clustering distance.
@@ -70,6 +71,17 @@
    - Clusters neighboring candidates within `cluster_distance` (25 px) to avoid duplicate hits on rounded fingertip caps.
    - Computes macro-contour angle at apex using step size $\approx 0.25 \times R_{palm}$ along contour points to verify acute peak geometry ($\le 105^\circ$ or prominent radial extension).
    - Constructs `FingertipRegion` with bounded radius, clamping bounding box to frame dimensions, and assigning confidence score.
+
+### Empirical Verification on Real Photos and Physical Webcam
+- **Real Photo Verification (`test_real_hand.jpg`, 1024x1024, open palm, 5 spread fingers):**
+  - All 5 fingertips localized accurately (Thumb at (117, 498), Index at (366, 139), Middle at (531, 94), Ring at (667, 151), Pinky at (809, 285)).
+  - Scale-adaptive clustering ($0.25 \times R_{palm}$) prevented duplicate fingertip hits on wide middle finger cap.
+  - Border exclusion successfully eliminated bottom wrist cutoff vertices at image edge ($y=1023$).
+  - Visual verification artifact saved to `local_test_output/real_hand_verified.jpg`.
+- **Physical Webcam Probe:**
+  - Webcam device 0 opened successfully via OpenCV DirectShow backend (`(480, 640, 3)` frame read).
+  - Hardware shutter/dark coverage confirmed: near-black frame yielded 0% skin coverage, 0 hands, 0 false-positive fingertip regions.
+  - Visual verification artifact saved to `local_test_output/webcam_verified.jpg`.
 
 ### Empirical Limitations & Failure Modes (Measured on 5 Diverse Conditions)
 | Test Condition | Measured Detections | Expected | Result & Analysis |
