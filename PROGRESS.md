@@ -26,9 +26,9 @@ This document provides a concise, high-level overview of project completion stat
 - [x] **T1 — Repository and Environment Setup** (`COMPLETE`)
   - Packaging (`pyproject.toml`, `requirements.txt`), CI matrix, basic CLI stub, and smoke tests.
 - [x] **T2 — Finger and Fingertip Detection Module** (`COMPLETE`)
-  - Conventional OpenCV skin segmentation, hand contour/hull analysis, and fingertip localization. Verified across 17 detection tests.
+  - Conventional OpenCV skin segmentation, hand contour/hull analysis, and MediaPipe 3D landmark localization with palmar normal back-of-hand rejection. Verified across 17 detection tests.
 - [x] **T3 — Ridge-Scrambling Protection Module** (`COMPLETE`)
-  - Selectable blur, pixelation, and noise scrambling strategies with feathered alpha blending and byte-identical boundary guarantee. Verified across 11 protection tests (35 total in suite).
+  - Selectable blur, pixelation, noise, and imperceptible sub-pixel adversarial ridge disruption (`disrupt`) with zero-boundary displacement guarantee (100% clean, crisp natural contours). Verified across 12 protection tests (36 total passing in suite).
 
 ### Phase 2: File-Based Processing Pipelines
 - [ ] **T4 — Still Image Processing** (`PENDING`)
@@ -87,9 +87,9 @@ This document provides a concise, high-level overview of project completion stat
 
 - [x] **Test T2 visual detection on real hand image** — Verified all 5 fingertips localized accurately.
 - [x] **Test T2 visual detection on local webcam** — Probed device 0, verified zero false-positives under dark/shutter cover.
-- [x] **Authorize & Implement Task T3** — Ridge-scrambling engine complete with blur, pixelate, and noise strategies.
-- [ ] **Run Python Live Webcam Stream (OpenCV)** — `python scripts/visualize_protection.py --live`
-- [ ] **Run Web Console Live Stream (Browser)** — `python scripts/launch_web_console.py`
+- [x] **Authorize & Implement Task T3** — Ridge-scrambling engine complete with blur, pixelate, noise, and imperceptible disrupt strategies.
+- [x] **Run Python Live Webcam Stream (OpenCV)** — Verified with live webcam, 3D palmar normal tracking, back-of-hand rejection, and subtle zero-boundary disruption.
+- [x] **Run Web Console Live Stream (Browser)** — Verified via local web server with zero cloud transfer.
 - [ ] **Authorize Task T4** — Begin implementing the standalone CLI still-image processing command (`ridgera protect-image`).
 
 ### Backlog & Feature Ideas
