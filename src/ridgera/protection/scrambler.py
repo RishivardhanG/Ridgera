@@ -207,7 +207,8 @@ class RidgeScrambler:
         k = max(3, self.config.blur_kernel_size)
         if k % 2 == 0:
             k += 1
-        return cv2.GaussianBlur(frame, (k, k), 0)
+        sigma = float(getattr(self.config, "blur_sigma", 0.0))
+        return cv2.GaussianBlur(frame, (k, k), sigma)
 
     def _apply_pixelate(self, frame: np.ndarray) -> np.ndarray:
         """Obscure ridge patterns via mosaic downsampling and nearest-neighbor upscaling."""

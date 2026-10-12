@@ -215,7 +215,7 @@ def draw_opencv_structure(
 
 def run_live_protection(
     camera_index: int = 0,
-    strategy: str = "disrupt",
+    strategy: str = "blur",
     backend: str = "auto",
     mirror: bool = True,
     config: Optional[AppConfig] = None,
@@ -248,7 +248,7 @@ def run_live_protection(
     print("=" * 65)
     print(f"[*] Active Detection Backend: {active_backend.upper()}")
     print(f"[*] Palm Orientation Sensing: ACTIVE (Back of hand ignored)")
-    print(f"[*] Default Protection Mode:  {strategy.upper()} (Adversarial Ridge Disruption)")
+    print(f"[*] Default Protection Mode:  {strategy.upper()} (Enhanced Non-Extractable Gaussian Blur)")
     print(f"[*] Opening webcam device {camera_index}...")
 
     cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
@@ -579,9 +579,9 @@ def main() -> None:
     parser.add_argument(
         "--strategy",
         "-s",
-        default="disrupt",
-        choices=["disrupt", "blur", "pixelate", "noise"],
-        help="Scrambling method: 'disrupt' (subtle adversarial ridge disruption), 'blur', 'pixelate', or 'noise' (default: disrupt)",
+        default="blur",
+        choices=["blur", "disrupt", "pixelate", "noise"],
+        help="Scrambling method: 'blur' (default: enhanced non-extractable Gaussian blur), 'disrupt', 'pixelate', or 'noise'",
     )
     parser.add_argument(
         "--single",

@@ -52,10 +52,13 @@ class ProtectionConfig:
     region_padding: float = 1.2
 
     # Blending feather radius in pixels (0 for hard edge)
-    feather_radius: int = 5
+    feather_radius: int = 8
 
     # Gaussian blur kernel size (odd integer >= 3)
-    blur_kernel_size: int = 25
+    blur_kernel_size: int = 35
+
+    # Gaussian blur standard deviation sigma (0.0 for auto)
+    blur_sigma: float = 8.5
 
     # Pixelation downsampling block size in pixels
     pixelate_block_size: int = 12

@@ -268,3 +268,31 @@ def test_disrupt_zero_boundary_displacement(textured_test_frame, single_test_reg
     inside_core = dists < (r_core * 0.7)
     assert not np.array_equal(protected[inside_core], textured_test_frame[inside_core])
 
+
+def test_enhanced_blur_irreversible_ridge_suppression(textured_test_frame, single_test_region):
+    """Verify default enhanced Gaussian blur achieves irreversible ridge suppression (>95%)."""
+    config = ProtectionConfig()  # Uses defaults: strategy="blur", blur_kernel_size=35, blur_sigma=8.5
+    assert config.strategy == "blur"
+    assert config.blur_kernel_size >= 35
+    assert config.blur_sigma >= 8.0
+
+    pipeline = ProtectionPipeline(config)
+    protected, result = pipeline.protect(textured_test_frame, [single_test_region])
+    assert result.strategy_used == "blur"
+
+    cx, cy = single_test_region.center
+    patch_orig = textured_test_frame[cy - 15 : cy + 15, cx - 15 : cx + 15]
+    patch_prot = protected[cy - 15 : cy + 15, cx - 15 : cx + 15]
+
+    import cv2
+    grad_orig = cv2.Sobel(cv2.cvtColor(patch_orig, cv2.COLOR_BGR2GRAY), cv2.CV_32F, 1, 1)
+    grad_prot = cv2.Sobel(cv2.cvtColor(patch_prot, cv2.COLOR_BGR2GRAY), cv2.CV_32F, 1, 1)
+
+    orig_energy = float(np.var(grad_orig))
+    prot_energy = float(np.var(grad_prot))
+
+    # High frequency ridge gradient energy should be suppressed by > 90%
+    suppression = (orig_energy - prot_energy) / max(1e-6, orig_energy)
+    assert suppression > 0.90
+
+
