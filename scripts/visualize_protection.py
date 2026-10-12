@@ -316,6 +316,7 @@ def run_live_protection(
                 display_frame, prot_result = pipeline.protect(frame, regions, strategy=cur_strat)
             except Exception:
                 display_frame = frame.copy()
+            clean_frame = display_frame.copy()
             t_prot = (time.perf_counter() - t_prot0) * 1000.0
 
             # 3. Compute FPS & Latency
@@ -421,9 +422,13 @@ def run_live_protection(
                 show_hud = not show_hud
             elif key == ord(" "):
                 os.makedirs("local_test_output", exist_ok=True)
-                snapshot_name = f"local_test_output/live_snapshot_{int(time.time())}.jpg"
-                cv2.imwrite(snapshot_name, display_frame)
-                print(f"[*] Saved live snapshot to: {snapshot_name}")
+                ts = int(time.time())
+                snapshot_name = f"local_test_output/live_snapshot_{ts}.jpg"
+                annotated_name = f"local_test_output/live_snapshot_{ts}_annotated.jpg"
+                cv2.imwrite(snapshot_name, clean_frame)
+                cv2.imwrite(annotated_name, display_frame)
+                print(f"[*] Saved clean protected snapshot to: {snapshot_name}")
+                print(f"[*] Saved annotated telemetry snapshot to: {annotated_name}")
 
     finally:
         cap.release()

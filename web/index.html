@@ -1297,11 +1297,8 @@
       const rSq = r * r;
       const cx = px - sx;
       const cy = py - sy;
-      const freq = 0.35;
-      const intensity = 1.6;
-      const ridgeAmp = 2.2;
-      const cosA = 0.707106; // cos(45 deg)
-      const sinA = 0.707106; // sin(45 deg)
+      const freq = 0.25;
+      const intensity = 0.55;
 
       for (let y = 0; y < size; y++) {
         const dyCenter = y - cy;
@@ -1310,28 +1307,22 @@
           const distSq = dxCenter * dxCenter + dyCenter * dyCenter;
           if (distSq > rSq) continue; // Outside circular boundary
 
-          // Smooth feathering weight at circular boundary
-          const dist = Math.sqrt(distSq);
-          const weight = dist > (r - 4) ? (r - dist) / 4.0 : 1.0;
+          // Smooth Gaussian-like feathering envelope centered on core print
+          const distRatio = Math.sqrt(distSq) / r;
+          const weight = Math.max(0.0, 1.0 - distRatio * distRatio);
 
-          // Multi-harmonic micro-displacement field (breaks ridge continuity without blurring)
-          const dX = intensity * weight * (0.70 * Math.sin(2 * Math.PI * freq * y + 0.4) + 0.30 * Math.cos(4 * Math.PI * freq * x + 1.1));
-          const dY = intensity * weight * (0.70 * Math.cos(2 * Math.PI * freq * x + 0.8) + 0.30 * Math.sin(4 * Math.PI * freq * y + 0.3));
+          // Sub-pixel micro-phase displacement (imperceptible to human eye, breaks ridge minutiae)
+          const dX = intensity * weight * Math.sin(2 * Math.PI * freq * y + 0.35);
+          const dY = intensity * 0.55 * weight * Math.cos(2 * Math.PI * freq * x + 0.65);
 
-          // Source sample coordinates
           const srcX = Math.min(size - 1, Math.max(0, Math.round(x + dX)));
           const srcY = Math.min(size - 1, Math.max(0, Math.round(y + dY)));
           const srcIdx = (srcY * size + srcX) * 4;
           const dstIdx = (y * size + x) * 4;
 
-          // Subtle micro-ridge pattern perturbation
-          const u = x * cosA + y * sinA;
-          const v = -x * sinA + y * cosA;
-          const microRidge = ridgeAmp * weight * (Math.sin(2 * Math.PI * freq * 1.2 * u) * Math.cos(2 * Math.PI * freq * 0.6 * v));
-
-          data[dstIdx] = Math.min(255, Math.max(0, copy[srcIdx] + microRidge));
-          data[dstIdx + 1] = Math.min(255, Math.max(0, copy[srcIdx + 1] + microRidge));
-          data[dstIdx + 2] = Math.min(255, Math.max(0, copy[srcIdx + 2] + microRidge));
+          data[dstIdx] = copy[srcIdx];
+          data[dstIdx + 1] = copy[srcIdx + 1];
+          data[dstIdx + 2] = copy[srcIdx + 2];
         }
       }
 

@@ -67,6 +67,26 @@ class MediaPipeDetector:
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.hands.process(rgb)
 
+        # Multi-Illumination Pass: If no hands detected in raw frame,
+        # apply adaptive contrast normalization (CLAHE + Gamma) for low-light or backlit scenes.
+        if not results.multi_hand_landmarks:
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            mean_b = float(np.mean(gray))
+            if mean_b < 85:  # Underexposed / dim lighting / monitor glow
+                clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
+                enhanced_y = clahe.apply(gray)
+                gamma = max(1.2, 2.0 - (mean_b / 60.0))
+                inv_gamma = 1.0 / gamma
+                table = np.array([((i / 255.0) ** inv_gamma) * 255 for i in range(256)]).astype(np.uint8)
+                enhanced_y = cv2.LUT(enhanced_y, table)
+                enhanced_rgb = cv2.cvtColor(enhanced_y, cv2.COLOR_GRAY2RGB)
+                results = self.hands.process(enhanced_rgb)
+            elif mean_b > 180:  # Overexposed / strong backlight
+                clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+                enhanced_y = clahe.apply(gray)
+                enhanced_rgb = cv2.cvtColor(enhanced_y, cv2.COLOR_GRAY2RGB)
+                results = self.hands.process(enhanced_rgb)
+
         if not results.multi_hand_landmarks:
             return [], []
 
@@ -105,9 +125,9 @@ class MediaPipeDetector:
             else:
                 palmar_nz = (-nz / mag) if mag > 0 else 0.0
 
-            # Scale calculation (distance from wrist 0 to middle MCP 9)
+            # Scale calculation across all ranges (macro close-up to far arm-length)
             hand_scale = math.hypot(ax * w, ay * h)
-            dynamic_radius = int(max(14, min(55, hand_scale * 0.12)))
+            dynamic_radius = int(max(8, min(65, hand_scale * 0.11)))
 
             # Palm center & radius
             palm_x = int(((p0.x + p5.x + p9.x + p17.x) / 4.0) * w)
@@ -120,7 +140,7 @@ class MediaPipeDetector:
             # Fingerprints exist exclusively on the palmar surface.
             is_palm_facing = palmar_nz > 0.15
 
-            # 2. 3D finger extension checks (matching web console reference)
+            # 2. 3D finger extension checks (robust across close-up perspective distortion)
             def d3d(idx1: int, idx2: int) -> float:
                 pt1, pt2 = lms.landmark[idx1], lms.landmark[idx2]
                 return math.hypot(pt1.x - pt2.x, pt1.y - pt2.y, pt1.z - pt2.z)
@@ -130,8 +150,8 @@ class MediaPipeDetector:
                 d_pip_mcp = d3d(pip, mcp)
                 d_tip_pip = d3d(tip, pip)
                 d_mcp_pip = d3d(mcp, pip)
-                is_stretched = d_tip_mcp > (d_pip_mcp * 1.25)
-                is_not_collapsed = d_tip_pip > (d_mcp_pip * 0.35)
+                is_stretched = d_tip_mcp > (d_pip_mcp * 1.18)
+                is_not_collapsed = d_tip_pip > (d_mcp_pip * 0.32)
                 return is_stretched and is_not_collapsed
 
             thumb_ext = d3d(4, 2) > (d3d(3, 2) * 1.15)

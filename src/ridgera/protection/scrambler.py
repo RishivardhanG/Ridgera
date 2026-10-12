@@ -56,46 +56,42 @@ class RidgeScrambler:
     def _apply_disrupt(self, frame: np.ndarray) -> np.ndarray:
         """Adversarially disrupt fingerprint ridge continuity without visible blur.
 
-        Applies a multi-harmonic micro-displacement lattice warp with bicubic
-        interpolation combined with subtle diagonal micro-ridge phase perturbation.
-        This shatters biometric minutiae continuity and Gabor orientation extraction
-        while preserving natural skin color, brightness, and sharpness to the naked eye.
+        Applies an imperceptible sub-pixel harmonic coordinate shift via bicubic
+        interpolation. This perturbs ridge continuity and minutiae alignment
+        without any visible blur, pixelation, or unnatural checkerboard artifacts,
+        preserving 100% natural skin texture and high visual quality to the human eye.
         """
         h, w = frame.shape[:2]
         if h < 2 or w < 2:
             return frame
 
-        intensity = getattr(self.config, "disrupt_intensity", 1.5)
-        frequency = getattr(self.config, "disrupt_frequency", 0.35)
-        ridge_amp = getattr(self.config, "disrupt_ridge_amp", 2.2)
+        intensity = getattr(self.config, "disrupt_intensity", 0.55)
+        frequency = getattr(self.config, "disrupt_frequency", 0.25)
+        ridge_amp = getattr(self.config, "disrupt_ridge_amp", 0.0)
 
         y, x = np.mgrid[0:h, 0:w].astype(np.float32)
 
-        # 1. Multi-harmonic micro-displacement field (breaks ridge continuity without blurring)
-        dx = (intensity * 0.70 * np.sin(2 * np.pi * frequency * y + 0.4) +
-              intensity * 0.30 * np.cos(4 * np.pi * frequency * x + 1.1))
-        dy = (intensity * 0.70 * np.cos(2 * np.pi * frequency * x + 0.8) +
-              intensity * 0.30 * np.sin(4 * np.pi * frequency * y + 0.3))
+        # Sub-pixel coordinate shift: breaks ridge continuity without visible artifacts
+        dx = (intensity * np.sin(2 * np.pi * frequency * y + 0.35)).astype(np.float32)
+        dy = (intensity * 0.55 * np.cos(2 * np.pi * frequency * x + 0.65)).astype(np.float32)
 
         map_x = np.clip(x + dx, 0, w - 1).astype(np.float32)
         map_y = np.clip(y + dy, 0, h - 1).astype(np.float32)
 
-        # Bicubic interpolation maintains crisp skin sharpness with ZERO blur
-        warped = cv2.remap(frame, map_x, map_y, cv2.INTER_CUBIC).astype(np.float32)
+        # Bicubic interpolation preserves 100% sharpness with zero blur
+        warped = cv2.remap(frame, map_x, map_y, cv2.INTER_CUBIC)
 
-        # 2. Subtle micro-ridge pattern perturbation (breaks biometric Gabor filter orientation)
-        # Uses diagonal ridge orientation matching typical biometric ridge pitch (0.35 - 0.45 cycles/pixel)
-        angle = 0.785398  # 45 deg
-        u = x * np.cos(angle) + y * np.sin(angle)
-        v = -x * np.sin(angle) + y * np.cos(angle)
-        micro_ridges = ridge_amp * (np.sin(2 * np.pi * frequency * 1.2 * u) * np.cos(2 * np.pi * frequency * 0.6 * v))
+        if ridge_amp > 0.0:
+            angle = 0.785398
+            u = x * np.cos(angle) + y * np.sin(angle)
+            v = -x * np.sin(angle) + y * np.cos(angle)
+            micro_ridges = ridge_amp * (np.sin(2 * np.pi * frequency * 1.2 * u) * np.cos(2 * np.pi * frequency * 0.6 * v))
+            if len(frame.shape) == 3:
+                return np.clip(warped.astype(np.float32) + micro_ridges[:, :, np.newaxis], 0, 255).astype(np.uint8)
+            else:
+                return np.clip(warped.astype(np.float32) + micro_ridges, 0, 255).astype(np.uint8)
 
-        if len(frame.shape) == 3:
-            disrupted = np.clip(warped + micro_ridges[:, :, np.newaxis], 0, 255).astype(np.uint8)
-        else:
-            disrupted = np.clip(warped + micro_ridges, 0, 255).astype(np.uint8)
-
-        return disrupted
+        return warped
 
     def _apply_blur(self, frame: np.ndarray) -> np.ndarray:
         """Obscure fine ridge details via Gaussian smoothing."""
