@@ -307,6 +307,12 @@ def run_live_protection(
                     raw_regions, mp_records = mp_detector.detect_with_hands(frame)
                 except Exception:
                     raw_regions, mp_records = [], []
+                # Seamless hybrid fallback if MediaPipe finds no hands (e.g. macro close-up or low-light)
+                if not raw_regions:
+                    try:
+                        raw_regions, cv_hands = cv_detector.detect_with_hands(frame)
+                    except Exception:
+                        pass
             else:
                 try:
                     raw_regions, cv_hands = cv_detector.detect_with_hands(frame)
@@ -355,17 +361,19 @@ def run_live_protection(
                 # Telemetry text
                 mode_col = (14, 165, 233) if active_backend == "mediapipe" else (240, 180, 50)
                 backend_text = f"[{active_backend[:4].upper()}] {cur_strat.upper()}"
-                cv2.putText(display_frame, backend_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, mode_col, 2)
+                if cur_strat == "disrupt":
+                    backend_text += f" ({pipeline.config.disrupt_intensity:.2f}px)"
+                cv2.putText(display_frame, backend_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.52, mode_col, 2)
 
                 fps_text = f"{fps:.1f} FPS"
-                cv2.putText(display_frame, fps_text, (190, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (16, 185, 129), 2)
+                cv2.putText(display_frame, fps_text, (230, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (16, 185, 129), 2)
 
                 struct_badge = "SKELETON: ON" if show_structure else "SKELETON: OFF"
                 struct_col = (16, 185, 129) if show_structure else (120, 120, 120)
-                cv2.putText(display_frame, struct_badge, (290, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, struct_col, 1)
+                cv2.putText(display_frame, struct_badge, (330, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, struct_col, 1)
 
                 lat_text = f"LAT: {total_latency:.1f}ms"
-                cv2.putText(display_frame, lat_text, (430, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (200, 200, 200), 1)
+                cv2.putText(display_frame, lat_text, (460, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (200, 200, 200), 1)
 
                 # Telemetry hand status
                 if mp_records:
@@ -384,12 +392,12 @@ def run_live_protection(
                     hands_text = f"{len(regions)} SCRAMBLED" if regions else "0 DETECTED"
                     hands_col = (16, 185, 129) if regions else (140, 140, 140)
 
-                cv2.putText(display_frame, hands_text, (w_img - 240, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.48, hands_col, 2)
+                cv2.putText(display_frame, hands_text, (w_img - 225, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.45, hands_col, 2)
 
                 # Bottom control guide
                 cv2.rectangle(display_frame, (0, h_img - 24), (w_img, h_img), (8, 10, 16), -1)
-                guide_text = "[Q] Quit | [T] Backend | [D] Skeleton | [R] Disrupt | [B] Blur | [P] Pixel | [SPACE] Snap"
-                cv2.putText(display_frame, guide_text, (15, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (180, 180, 180), 1)
+                guide_text = "[Q] Quit | [T] Backend | [D] Skeleton | [R] Disrupt | [B] Blur | [P] Pixel | [+/-] Strength | [SPACE] Snap"
+                cv2.putText(display_frame, guide_text, (10, h_img - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (180, 180, 180), 1)
 
             cv2.imshow(window_name, display_frame)
 
@@ -412,7 +420,7 @@ def run_live_protection(
                 print(f"[*] Switched scrambling strategy to: {strategies[current_strat_idx]}")
             elif key in (ord("r"), ord("R")):
                 current_strat_idx = strategies.index("disrupt")
-                print("[*] Strategy set to: DISRUPT (Adversarial Ridge Disruption — subtle, no blur)")
+                print(f"[*] Strategy set to: DISRUPT (Adversarial Ridge Disruption — {pipeline.config.disrupt_intensity:.2f}px)")
             elif key in (ord("b"), ord("B")):
                 current_strat_idx = strategies.index("blur")
                 print("[*] Strategy set to: blur")
@@ -422,6 +430,14 @@ def run_live_protection(
             elif key in (ord("n"), ord("N")):
                 current_strat_idx = strategies.index("noise")
                 print("[*] Strategy set to: noise")
+            elif key in (ord("+"), ord("=")):
+                new_int = min(2.0, pipeline.config.disrupt_intensity + 0.05)
+                pipeline.config.disrupt_intensity = round(new_int, 2)
+                print(f"[*] Disruption Intensity increased to: {pipeline.config.disrupt_intensity:.2f}px")
+            elif key in (ord("-"), ord("_")):
+                new_int = max(0.15, pipeline.config.disrupt_intensity - 0.05)
+                pipeline.config.disrupt_intensity = round(new_int, 2)
+                print(f"[*] Disruption Intensity decreased to: {pipeline.config.disrupt_intensity:.2f}px")
             elif key in (ord("m"), ord("M")):
                 mirror = not mirror
                 print(f"[*] Mirror mode: {'ON' if mirror else 'OFF'}")
@@ -503,6 +519,12 @@ def run_visual_protection(
     if mp_detector is not None:
         regions, mp_records = mp_detector.detect_with_hands(frame)
         cv_hands = []
+        if not regions:
+            # Seamless fallback to adaptive OpenCV detector for macro / close-up fingertip photos
+            cv_detector = FingertipDetector(app_cfg.detection)
+            regions, cv_hands = cv_detector.detect_with_hands(frame)
+            if regions:
+                print(f"[*] Macro/close-up crop detected: OpenCV detector localized {len(regions)} regions.")
     else:
         cv_detector = FingertipDetector(app_cfg.detection)
         regions, cv_hands = cv_detector.detect_with_hands(frame)

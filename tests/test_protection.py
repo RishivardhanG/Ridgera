@@ -247,7 +247,7 @@ def test_protection_latency_benchmark(textured_test_frame):
 
 def test_disrupt_zero_boundary_displacement(textured_test_frame, single_test_region):
     """Verify disrupt strategy guarantees 0.0 displacement at perimeter and background."""
-    config = ProtectionConfig(strategy="disrupt", disrupt_intensity=0.30, disrupt_frequency=0.22)
+    config = ProtectionConfig(strategy="disrupt", disrupt_intensity=0.85, disrupt_frequency=0.24)
     pipeline = ProtectionPipeline(config)
 
     protected, result = pipeline.protect(textured_test_frame, [single_test_region])
@@ -255,7 +255,7 @@ def test_disrupt_zero_boundary_displacement(textured_test_frame, single_test_reg
 
     cx, cy = single_test_region.center
     r = single_test_region.radius
-    r_core = r * 0.65
+    r_core = r * 0.72
 
     y_coords, x_coords = np.ogrid[:200, :200]
     dists = np.hypot(x_coords - cx, y_coords - cy)

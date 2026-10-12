@@ -74,8 +74,8 @@ class RidgeScrambler:
         if h < 2 or w < 2:
             return frame
 
-        intensity = getattr(self.config, "disrupt_intensity", 0.30)
-        frequency = getattr(self.config, "disrupt_frequency", 0.22)
+        intensity = getattr(self.config, "disrupt_intensity", 0.85)
+        frequency = getattr(self.config, "disrupt_frequency", 0.24)
         ridge_amp = getattr(self.config, "disrupt_ridge_amp", 0.0)
 
         if regions:
@@ -93,8 +93,8 @@ class RidgeScrambler:
                     continue
 
                 r = getattr(region, "radius", 15)
-                # Confine micro-shifts to the inner 65% core cushion of the fingerprint
-                r_core = max(2.0, float(r) * 0.65)
+                # Confine micro-shifts to the inner 72% core cushion of the fingerprint
+                r_core = max(2.0, float(r) * 0.72)
 
                 x0 = max(0, int(np.floor(cx - r_core)))
                 x1 = min(w, int(np.ceil(cx + r_core + 1)))
@@ -113,11 +113,13 @@ class RidgeScrambler:
                     # Smooth quartic C1-continuous envelope: 1.0 at center, 0.0 at r_core with zero slope
                     weight = (1.0 - d_ratio**2) ** 2
 
-                    sx = weight * intensity * np.sin(2 * np.pi * frequency * yy[mask_core] + 0.35)
-                    sy = (
-                        weight
-                        * (intensity * 0.55)
-                        * np.cos(2 * np.pi * frequency * xx[mask_core] + 0.65)
+                    sx = weight * intensity * (
+                        0.75 * np.sin(2 * np.pi * frequency * yy[mask_core] + 0.35)
+                        + 0.25 * np.cos(2 * np.pi * frequency * 1.5 * xx[mask_core] + 0.65)
+                    )
+                    sy = weight * intensity * (
+                        0.70 * np.cos(2 * np.pi * frequency * xx[mask_core] + 0.65)
+                        + 0.30 * np.sin(2 * np.pi * frequency * 1.5 * yy[mask_core] + 0.35)
                     )
 
                     y_idx = yy[mask_core].astype(int)
@@ -161,8 +163,20 @@ class RidgeScrambler:
             return warped
         else:
             y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-            dx = (intensity * np.sin(2 * np.pi * frequency * y + 0.35)).astype(np.float32)
-            dy = (intensity * 0.55 * np.cos(2 * np.pi * frequency * x + 0.65)).astype(np.float32)
+            dx = (
+                intensity
+                * (
+                    0.75 * np.sin(2 * np.pi * frequency * y + 0.35)
+                    + 0.25 * np.cos(2 * np.pi * frequency * 1.5 * x + 0.65)
+                )
+            ).astype(np.float32)
+            dy = (
+                intensity
+                * (
+                    0.70 * np.cos(2 * np.pi * frequency * x + 0.65)
+                    + 0.30 * np.sin(2 * np.pi * frequency * 1.5 * y + 0.35)
+                )
+            ).astype(np.float32)
 
             map_x = np.clip(x + dx, 0, w - 1).astype(np.float32)
             map_y = np.clip(y + dy, 0, h - 1).astype(np.float32)
