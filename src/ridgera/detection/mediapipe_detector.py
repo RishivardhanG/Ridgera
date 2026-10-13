@@ -185,16 +185,16 @@ class MediaPipeDetector:
                         jx, jy = joint_pt.x * w, joint_pt.y * h
 
                         dist_joint = math.hypot(tx - jx, ty - jy)
-                        r = int(max(14, min(100, dist_joint * 0.68)))
+                        r = int(max(12, min(90, dist_joint * 0.48)))
 
                         ux = (tx - jx) / dist_joint if dist_joint > 1e-4 else 0.0
                         uy = (ty - jy) / dist_joint if dist_joint > 1e-4 else 0.0
 
-                        # 3-anchor continuous capsule: apex extended + tip center + volar cushion
+                        # Continuous capsule anchors: extended apex + distal center + volar pad
                         anchors = [
-                            (tx + ux * (dist_joint * 0.22), ty + uy * (dist_joint * 0.22)), # 1. Extended fleshy apex
-                            (tx, ty),                                                        # 2. Tip center
-                            (tx * 0.50 + jx * 0.50, ty * 0.50 + jy * 0.50),                  # 3. Volar contact pad
+                            (tx + ux * (dist_joint * 0.16), ty + uy * (dist_joint * 0.16)),  # 1. Extended fleshy apex
+                            (tx, ty),                                                         # 2. Tip center
+                            (tx * 0.40 + jx * 0.60, ty * 0.40 + jy * 0.60),                   # 3. Volar contact pad
                         ]
 
                         for ax, ay in anchors:
