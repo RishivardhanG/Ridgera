@@ -374,6 +374,48 @@
 
 ---
 
+## T6.1 — Full System Cross-Check and Collaborative Evaluation
+
+**Status:** `NOT STARTED`  
+**Objective:** Conduct an exhaustive, dual-perspective evaluation cross-checking automated correctness (AI) and hands-on empirical visual quality (User) across all Phase 1 and Phase 2 surfaces before advancing to Phase 4.  
+**Dependencies:** T5 `COMPLETE`, T5.1 `COMPLETE`
+
+### Dual-Evaluation Protocol: Who Checks What
+
+| Area / Component | Evaluation by AI (Automated) | Evaluation by User (Interactive / Visual) | Location to Check |
+|------------------|------------------------------|------------------------------------------|-------------------|
+| **1. Live Web Camera** | Mock frame streams, latency benchmark (<20ms), palmar normal z-vector unit tests | Hand movement, mirrored coordinate accuracy (blur follows fingertips, not curtains), apex & pad coverage | Web Console: `http://127.0.0.1:8765/web/index.html` → "Live Camera" tab |
+| **2. Still Image Pipeline** | File existence, non-destructive safety, format checks, CLI exit codes | Visual obscuration of ridges, zero boundary distortion, drag-and-drop upload, PNG download | CLI: `ridgera protect-image` & Web Console → "Still Image" tab |
+| **3. Video File Pipeline** | Frame count preservation, FPS computation, corrupted frame resilience | Smooth playback, no flickering, export download playable in media player | CLI: `ridgera protect-video` & Web Console → "Video Sequence" tab |
+| **4. Dorsal & Hand Gating** | 3D normal dot product tests, palmarZ > 0.15 threshold tests | Turn hand around: verify fingernails and back of hand are NOT blurred | Web Console (Live Camera): Show back of hand, knuckles, fingernails |
+| **5. Boundary & Silhouette** | Automated byte-identical mask assertions (`test_pt_003`) | Natural contour look: check that outer silhouette is crisp with 0 displacement | Downloaded image & Indicator Rings toggle in Web Console |
+| **6. Privacy & Network** | Inspect JS network calls, verify zero outbound fetch/XHR telemetry | Browser DevTools Network tab: verify 0 requests sent when uploading/streaming | Browser DevTools (F12) → Network Tab |
+
+### Subtasks
+
+- [ ] T6.1a — Run full 55+ test suite and report latency benchmarks (AI)
+- [ ] T6.1b — Verify live camera real-time tracking, mirroring, and dual-anchor capsule blur (User)
+- [ ] T6.1c — Test still image upload and CLI `protect-image` with diverse test images (User & AI)
+- [ ] T6.1d — Test video file processing and WebM export in browser (User & AI)
+- [ ] T6.1e — Validate dorsal gating: show back of knuckles to camera, confirm no false blur (User)
+- [ ] T6.1f — Verify zero network telemetry in browser DevTools Network tab (User)
+- [ ] T6.1g — Compile joint findings and sign-off in `docs/EVALUATION_RESULTS.md` (AI & User)
+
+### Acceptance Criteria
+
+- All automated tests pass with 0 failures
+- User confirms Gaussian blur/disruption aligns directly over fingertips on live feed
+- User confirms back of hand is unblurred (3D normal gating active)
+- CLI commands `protect-image` and `protect-video` produce valid, playable files
+- DevTools confirms 0 outbound network requests during camera, image, or video processing
+
+### Expected Deliverables
+
+- `docs/EVALUATION_RESULTS.md` — Detailed cross-check report with raw numbers and visual sign-offs
+- Updated `PROGRESS.md`, `TODO.md`, and `docs/SESSION_HANDOFF.md`
+
+---
+
 ## T7 — Windows Desktop Application
 
 **Status:** `NOT STARTED`  
@@ -624,48 +666,6 @@
 ### Known Blockers
 
 - Apple Developer account required
-
----
-
-## T13.1 — Full System Cross-Check and Collaborative Evaluation
-
-**Status:** `NOT STARTED`  
-**Objective:** Conduct an exhaustive, dual-perspective evaluation cross-checking automated correctness (AI) and hands-on empirical visual quality (User) across all built surfaces before advancing to Phase 7.  
-**Dependencies:** T5 `COMPLETE`, T5.1 `COMPLETE`
-
-### Dual-Evaluation Protocol: Who Checks What
-
-| Area / Component | Evaluation by AI (Automated) | Evaluation by User (Interactive / Visual) | Location to Check |
-|------------------|------------------------------|------------------------------------------|-------------------|
-| **1. Live Web Camera** | Mock frame streams, latency benchmark (<20ms), palmar normal z-vector unit tests | Hand movement, mirrored coordinate accuracy (blur follows fingertips, not curtains), apex & pad coverage | Web Console: `http://127.0.0.1:8765/web/index.html` → "Live Camera" tab |
-| **2. Still Image Pipeline** | File existence, non-destructive safety, format checks, CLI exit codes | Visual obscuration of ridges, zero boundary distortion, drag-and-drop upload, PNG download | CLI: `ridgera protect-image` & Web Console → "Still Image" tab |
-| **3. Video File Pipeline** | Frame count preservation, FPS computation, corrupted frame resilience | Smooth playback, no flickering, export download playable in media player | CLI: `ridgera protect-video` & Web Console → "Video Sequence" tab |
-| **4. Dorsal & Hand Gating** | 3D normal dot product tests, palmarZ > 0.15 threshold tests | Turn hand around: verify fingernails and back of hand are NOT blurred | Web Console (Live Camera): Show back of hand, knuckles, fingernails |
-| **5. Boundary & Silhouette** | Automated byte-identical mask assertions (`test_pt_003`) | Natural contour look: check that outer silhouette is crisp with 0 displacement | Downloaded image & Indicator Rings toggle in Web Console |
-| **6. Privacy & Network** | Inspect JS network calls, verify zero outbound fetch/XHR telemetry | Browser DevTools Network tab: verify 0 requests sent when uploading/streaming | Browser DevTools (F12) → Network Tab |
-
-### Subtasks
-
-- [ ] T13.1a — Run full 55+ test suite and report latency benchmarks (AI)
-- [ ] T13.1b — Verify live camera real-time tracking, mirroring, and dual-anchor capsule blur (User)
-- [ ] T13.1c — Test still image upload and CLI `protect-image` with diverse test images (User & AI)
-- [ ] T13.1d — Test video file processing and WebM export in browser (User & AI)
-- [ ] T13.1e — Validate dorsal gating: show back of knuckles to camera, confirm no false blur (User)
-- [ ] T13.1f — Verify zero network telemetry in browser DevTools Network tab (User)
-- [ ] T13.1g — Compile joint findings and sign-off in `docs/EVALUATION_RESULTS.md` (AI & User)
-
-### Acceptance Criteria
-
-- All automated tests pass with 0 failures
-- User confirms Gaussian blur/disruption aligns directly over fingertips on live feed
-- User confirms back of hand is unblurred (3D normal gating active)
-- CLI commands `protect-image` and `protect-video` produce valid, playable files
-- DevTools confirms 0 outbound network requests during camera, image, or video processing
-
-### Expected Deliverables
-
-- `docs/EVALUATION_RESULTS.md` — Detailed cross-check report with raw numbers and visual sign-offs
-- Updated `PROGRESS.md`, `TODO.md`, and `docs/SESSION_HANDOFF.md`
 
 ---
 
