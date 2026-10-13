@@ -1029,19 +1029,22 @@
       }
 
       // Draw background frame
-      ctx.save();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       let source = webcamVideo;
       if (currentMode === 'image') source = staticImage;
       if (currentMode === 'video') source = staticVideo;
 
-      // Mirror webcam only
+      // Mirror webcam only when rendering background video
       if (currentMode === 'webcam') {
+        ctx.save();
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      } else {
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
       }
-      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
 
       let protectedCount = 0;
 
@@ -1093,9 +1096,12 @@
               const tip = lms[tipIdx];
               const joint = lms[jointIdx];
 
-              const tx = tip.x * canvas.width;
+              const rawTx = currentMode === 'webcam' ? (1.0 - tip.x) : tip.x;
+              const rawJx = currentMode === 'webcam' ? (1.0 - joint.x) : joint.x;
+
+              const tx = rawTx * canvas.width;
               const ty = tip.y * canvas.height;
-              const jx = joint.x * canvas.width;
+              const jx = rawJx * canvas.width;
               const jy = joint.y * canvas.height;
 
               const distToJoint = Math.hypot(tx - jx, ty - jy);
@@ -1120,8 +1126,6 @@
           }
         }
       }
-
-      ctx.restore();
 
       if (currentMode === 'webcam') {
         statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting Hands...';
