@@ -48,6 +48,9 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 - `src/ridgera/detection/fingertip_locator.py` — Scale-adaptive peak clustering distance ($0.25 \times R_{palm}$) preventing duplicate fingertip detections on high-resolution hands (T2 verification)
 - `src/ridgera/detection/fingertip_locator.py` — Frame boundary exclusion discarding false-positive wrist/arm cutoff vertices at image edges (T2 verification)
 - `src/ridgera/detection/fingertip_locator.py` — Scale-adaptive fingertip radius clamping allowing appropriate coverage on high-resolution hands (T2 verification)
+- `web/index.html` — Fixed `* 4` buffer index typo in horizontal box blur pass that generated out-of-bounds `NaN`s causing black crescent moon artifacts on fingertips.
+- `web/index.html` — Upgraded fingertip protection from disjoint 3-anchor circular discs to a unified anatomical capsule spanning from extended apex to volar cushion.
+- `web/index.html` — Restored independent coordinate transformation for webcam mirroring so `getImageData`, `putImageData`, and indicator rings align with 100% pixel precision.
 
 ### Changed
 - `PROJECT_SPEC.md` — Added public distribution, CLI entry point, clean install, CI, and repo hygiene requirements
