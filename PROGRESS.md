@@ -56,11 +56,13 @@ This document provides a concise, high-level overview of project completion stat
 - [ ] **T11 — Linux Packaging** (`PENDING`)
   - `.deb`, AppImage, or standalone tarball.
 
-### Phase 6: macOS Platform Integration
+### Phase 6: macOS Platform Integration & Full Cross-Check
 - [ ] **T12 — macOS Virtual Camera Integration** (`PENDING`)
   - CoreMediaIO Camera Extension / DAL plugin.
 - [ ] **T13 — macOS Packaging & Notarization** (`PENDING`)
   - Signed `.dmg` / `.app` bundle.
+- [ ] **T13.1 — Full System Cross-Check & Collaborative Evaluation** (`PENDING`)
+  - Comprehensive dual-evaluation protocol: automated benchmark verification (AI) + hands-on empirical visual verification (User) across web studio, CLI image/video pipelines, and camera streaming.
 
 ### Phase 7: AI Model Integration (Conditional)
 - [ ] **T14 — Dataset Review & Ethics Screening** (`CONDITIONAL`)
