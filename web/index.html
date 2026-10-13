@@ -834,17 +834,43 @@
       }
     }
 
+    // Multi-tier Camera Stream Acquisition (Prevents Windows OverconstrainedError)
+    async function getCameraStream() {
+      // 1. Try ideal 720p without facingMode constraint
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+      } catch (e1) {
+        if (e1.name === 'NotAllowedError' || e1.name === 'PermissionDeniedError') throw e1;
+        console.warn('1280x720 constraint unavailable, trying 640x480:', e1);
+      }
+
+      // 2. Try standard 640x480
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 } }
+        });
+      } catch (e2) {
+        if (e2.name === 'NotAllowedError' || e2.name === 'PermissionDeniedError') throw e2;
+        console.warn('640x480 constraint unavailable, trying unconstrained video:', e2);
+      }
+
+      // 3. Fallback to basic unconstrained video
+      return await navigator.mediaDevices.getUserMedia({ video: true });
+    }
+
     // Camera Handlers
     function startCamera() {
       if (isCameraActive) return;
       statusDot.className = 'status-dot';
       statusText.innerText = 'Connecting Camera...';
+      updateActionBarForWebcam();
 
-      navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
-      }).then(stream => {
+      getCameraStream().then(stream => {
         webcamVideo.srcObject = stream;
-        webcamVideo.onloadedmetadata = () => {
+        
+        const onReady = () => {
           webcamVideo.play().then(() => {
             isCameraActive = true;
             isProcessingFrame = false;
@@ -857,12 +883,29 @@
             console.error('Webcam play error:', err);
             statusDot.className = 'status-dot standby';
             statusText.innerText = 'Camera Paused';
+            updateActionBarForWebcam();
           });
         };
+
+        if (webcamVideo.readyState >= 1) {
+          onReady();
+        } else {
+          webcamVideo.onloadedmetadata = onReady;
+        }
       }).catch(err => {
         console.error('Camera access failed:', err);
         statusDot.className = 'status-dot standby';
-        statusText.innerText = 'Camera Unavailable';
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          statusText.innerText = 'Camera Blocked — Click URL Bar Camera Icon to Allow';
+        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+          statusText.innerText = 'No Webcam Detected on Device';
+        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+          statusText.innerText = 'Webcam in use by another app (Zoom/Teams)';
+        } else if (err.name === 'OverconstrainedError') {
+          statusText.innerText = 'Camera resolution overconstrained';
+        } else {
+          statusText.innerText = 'Camera Unavailable: ' + (err.name || err.message || 'Check permissions');
+        }
         updateActionBarForWebcam();
       });
     }
