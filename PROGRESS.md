@@ -7,12 +7,13 @@ This document provides a concise, high-level overview of project completion stat
 ## Overall Progress
 
 ```
-[███████░░░░░░░░░░░░░] 7 of 23 Core Tasks Completed (30.4%)
+[████████░░░░░░░░░░░░] 8 of 23 Core Tasks Completed (34.8%)
 ```
 
-- **Current Phase:** Phase 2 — File-Based Pipelines & Web Studio (**100% COMPLETE**)
-- **Last Completed Task:** `T4`, `T5`, `T5.1` — Image/Video File CLI & Web Studio (`COMPLETE`)
-- **Next Authorized Task:** `T6` — Detection & Protection Evaluation (`PENDING AUTHORIZATION`)
+- **Current Phase:** Phase 3 — Empirical Evaluation & Benchmarking (Automated Evaluation `COMPLETE`)
+- **Last Completed Task:** `T6` — Detection & Protection Evaluation (`COMPLETE`)
+- **Active Task:** `T6.1` — User Interactive Cross-Check (`IN EVALUATION` via `USER_EVALUATION_CHECKLIST.md`)
+- **Next Authorized Task:** Phase 4: `T7` — Windows Desktop GUI Application (`PENDING AUTHORIZATION`)
 
 ---
 
@@ -38,11 +39,11 @@ This document provides a concise, high-level overview of project completion stat
 - [x] **T5.1 — Professional Minimalist Web Studio** (`COMPLETE`)
   - Clean, minimalist web studio with working sections categorizing live camera, still image (drag-and-drop), and video processing with client-side export and zero telemetry. All 55 test suite checks passing.
 
-### Phase 3: Empirical Evaluation & Benchmarking
-- [ ] **T6 — Detection & Protection Evaluation** (`PENDING`)
-  - Quantitative precision/recall measurements and fingerprint ridge obscuration evaluation on labeled datasets.
-- [ ] **T6.1 — Full System Cross-Check & Collaborative Evaluation** (`PENDING`)
-  - Comprehensive dual-evaluation protocol: automated benchmark verification (AI) + hands-on empirical visual verification (User) across web studio, CLI image/video pipelines, and camera streaming.
+### Phase 3: Empirical Evaluation & Benchmarking (Automated Complete)
+- [x] **T6 — Detection & Protection Evaluation** (`COMPLETE`)
+  - Quantitative benchmark scripts `scripts/evaluate_detection.py` and `scripts/evaluate_protection.py`. Gaussian blur verified at 97.89% gradient energy attenuation, 99.82% sharpness suppression, and 0 outer pixel distortion. Documented in `docs/EVALUATION_RESULTS.md`.
+- [ ] **T6.1 — Full System Cross-Check & Collaborative Evaluation** (`IN EVALUATION`)
+  - Interactive evaluation checklist created in `USER_EVALUATION_CHECKLIST.md` for hands-on verification by project owner across web studio, CLI image/video pipelines, and camera streaming.
 
 ### Phase 4: Windows Platform Integration
 - [ ] **T7 — Windows Desktop GUI Application** (`PENDING`)
