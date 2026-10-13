@@ -1099,12 +1099,12 @@
               const jy = joint.y * canvas.height;
 
               const distToJoint = Math.hypot(tx - jx, ty - jy);
-              const radius = Math.max(14, Math.round(distToJoint * 0.64));
+              const radius = Math.max(12, Math.round(distToJoint * 0.60));
 
-              // Enhanced dual-anchor coverage: tip apex + extended volar cushion covering distal crease
+              // Dual-anchor capsule: covers upper apex and lower volar cushion with zero gap
               const anchors = [
                 [tx, ty],                                       // 1. Tip apex (upper part)
-                [tx * 0.46 + jx * 0.54, ty * 0.46 + jy * 0.54] // 2. Volar cushion (lower contact pad)
+                [tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45] // 2. Volar cushion (lower contact pad)
               ];
 
               anchors.forEach(([ax, ay]) => {
@@ -1114,7 +1114,7 @@
 
               if (toggleBounds.checked) {
                 drawSubtleRing(ctx, tx, ty, radius);
-                drawSubtleRing(ctx, tx * 0.46 + jx * 0.54, ty * 0.46 + jy * 0.54, radius);
+                drawSubtleRing(ctx, tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45, radius);
               }
             });
           }
@@ -1149,8 +1149,8 @@
       const cy = py - sy;
 
       if (strategy === 'blur') {
-        // Enhanced Non-Extractable Gaussian Blur with flat-core unextractable profile
-        const blurR = Math.max(8, Math.round(r * 0.36));
+        // Enhanced Non-Extractable Gaussian Blur with smooth radial feathering
+        const blurR = Math.max(6, Math.round(r * 0.28));
         const rSq = r * r;
         const win = blurR * 2 + 1;
 
@@ -1178,8 +1178,7 @@
           }
         }
 
-        // 2. Vertical 1D pass + Flat-Core unextractable feather blend
-        const rCore = 0.50 * r;
+        // 2. Vertical 1D pass + C1 smooth quartic feather blend
         for (let x = 0; x < size; x++) {
           let sR = 0, sG = 0, sB = 0;
           for (let k = -blurR; k <= blurR; k++) {
@@ -1204,12 +1203,9 @@
             const dSq = dx * dx + dy * dy;
             if (dSq >= rSq) continue;
 
-            const dist = Math.sqrt(dSq);
-            let alpha = 1.0;
-            if (dist > rCore) {
-              const norm = (dist - rCore) / (r - rCore);
-              alpha = Math.pow(Math.cos(norm * (Math.PI / 2)), 2);
-            }
+            const distRatio = Math.sqrt(dSq) / r;
+            // C1 smooth quartic falloff: 1.0 at center, 0.0 at r with zero slope
+            const alpha = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
             const dIdx = (y * size + x) * 4;
             data[dIdx] = Math.round((1.0 - alpha) * copy[dIdx] + alpha * bR);
             data[dIdx + 1] = Math.round((1.0 - alpha) * copy[dIdx + 1] + alpha * bG);
