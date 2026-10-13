@@ -658,7 +658,7 @@
   </main>
 
   <!-- Hidden Media Elements for Processing -->
-  <video id="webcam-video" playsinline muted></video>
+  <video id="webcam-video" playsinline muted autoplay style="display: none;"></video>
   <img id="static-image" crossorigin="anonymous">
   <video id="static-video" playsinline loop muted crossorigin="anonymous"></video>
 
@@ -867,31 +867,30 @@
       statusText.innerText = 'Connecting Camera...';
       updateActionBarForWebcam();
 
-      getCameraStream().then(stream => {
+      getCameraStream().then(async (stream) => {
         webcamVideo.srcObject = stream;
         
-        const onReady = () => {
-          webcamVideo.play().then(() => {
-            isCameraActive = true;
-            isProcessingFrame = false;
-            if (cameraAnimationId) cancelAnimationFrame(cameraAnimationId);
-            cameraAnimationId = requestAnimationFrame(processWebcamFrame);
-            statusDot.className = 'status-dot';
-            statusText.innerText = 'Camera Streaming';
-            updateActionBarForWebcam();
-          }).catch(err => {
-            console.error('Webcam play error:', err);
-            statusDot.className = 'status-dot standby';
-            statusText.innerText = 'Camera Paused';
-            updateActionBarForWebcam();
-          });
-        };
-
-        if (webcamVideo.readyState >= 1) {
-          onReady();
-        } else {
-          webcamVideo.onloadedmetadata = onReady;
+        try {
+          await webcamVideo.play();
+        } catch (playErr) {
+          console.warn('Webcam direct play note:', playErr);
         }
+
+        // Poll until video stream dimensions become positive
+        let attempts = 0;
+        while ((webcamVideo.videoWidth === 0 || webcamVideo.videoHeight === 0) && attempts < 40) {
+          await new Promise(r => setTimeout(r, 50));
+          attempts++;
+        }
+
+        isCameraActive = true;
+        isProcessingFrame = false;
+        if (cameraAnimationId) cancelAnimationFrame(cameraAnimationId);
+        cameraAnimationId = requestAnimationFrame(processWebcamFrame);
+
+        statusDot.className = 'status-dot';
+        statusText.innerText = 'Camera Streaming';
+        updateActionBarForWebcam();
       }).catch(err => {
         console.error('Camera access failed:', err);
         statusDot.className = 'status-dot standby';
