@@ -772,8 +772,40 @@
     }
 
     // Action Bar Layouts
+    let currentSelectedDeviceId = null;
+
+    async function populateCameraDevices() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
+        const cameraSelect = document.getElementById('camera-select');
+        if (!cameraSelect) return;
+
+        if (videoDevices.length > 1) {
+          cameraSelect.innerHTML = videoDevices.map((d, idx) => {
+            const label = d.label || `Camera ${idx + 1}`;
+            const isSel = (currentSelectedDeviceId === d.deviceId || (!currentSelectedDeviceId && idx === 0)) ? 'selected' : '';
+            return `<option value="${d.deviceId}" ${isSel}>${label}</option>`;
+          }).join('');
+          cameraSelect.style.display = 'inline-block';
+        } else {
+          cameraSelect.style.display = 'none';
+        }
+      } catch (e) {
+        console.warn('Enumerate devices note:', e);
+      }
+    }
+
+    function switchCamera(deviceId) {
+      currentSelectedDeviceId = deviceId;
+      stopCamera();
+      startCamera(deviceId);
+    }
+
     function updateActionBarForWebcam() {
       actionButtons.innerHTML = `
+        <select id="camera-select" class="select-dropdown" style="display: none; max-width: 170px;" onchange="switchCamera(this.value)">
+        </select>
         <button class="btn btn-secondary" id="btn-camera-toggle" onclick="toggleCamera()">
           ${isCameraActive ? 'Stop Camera' : 'Start Camera'}
         </button>
@@ -781,6 +813,7 @@
           Capture Snapshot
         </button>
       `;
+      populateCameraDevices();
     }
 
     function updateActionBarForImage() {
@@ -835,11 +868,13 @@
     }
 
     // Multi-tier Camera Stream Acquisition (Prevents Windows OverconstrainedError)
-    async function getCameraStream() {
-      // 1. Try ideal 720p without facingMode constraint
+    async function getCameraStream(targetDeviceId = null) {
+      const vidCons = targetDeviceId ? { deviceId: { exact: targetDeviceId } } : {};
+
+      // 1. Try ideal 720p with target device if specified
       try {
         return await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 } }
+          video: Object.assign({}, vidCons, { width: { ideal: 1280 }, height: { ideal: 720 } })
         });
       } catch (e1) {
         if (e1.name === 'NotAllowedError' || e1.name === 'PermissionDeniedError') throw e1;
@@ -849,7 +884,7 @@
       // 2. Try standard 640x480
       try {
         return await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 480 } }
+          video: Object.assign({}, vidCons, { width: { ideal: 640 }, height: { ideal: 480 } })
         });
       } catch (e2) {
         if (e2.name === 'NotAllowedError' || e2.name === 'PermissionDeniedError') throw e2;
@@ -857,17 +892,20 @@
       }
 
       // 3. Fallback to basic unconstrained video
-      return await navigator.mediaDevices.getUserMedia({ video: true });
+      return await navigator.mediaDevices.getUserMedia({
+        video: targetDeviceId ? { deviceId: { exact: targetDeviceId } } : true
+      });
     }
 
     // Camera Handlers
-    function startCamera() {
+    function startCamera(targetDeviceId = null) {
       if (isCameraActive) return;
+      if (targetDeviceId) currentSelectedDeviceId = targetDeviceId;
       statusDot.className = 'status-dot';
       statusText.innerText = 'Connecting Camera...';
       updateActionBarForWebcam();
 
-      getCameraStream().then(async (stream) => {
+      getCameraStream(currentSelectedDeviceId).then(async (stream) => {
         webcamVideo.srcObject = stream;
         
         try {
@@ -891,6 +929,7 @@
         statusDot.className = 'status-dot';
         statusText.innerText = 'Camera Streaming';
         updateActionBarForWebcam();
+        populateCameraDevices();
       }).catch(err => {
         console.error('Camera access failed:', err);
         statusDot.className = 'status-dot standby';
