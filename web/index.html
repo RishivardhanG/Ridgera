@@ -693,6 +693,7 @@
     if (disruptSlider && disruptVal) {
       disruptSlider.addEventListener('input', (e) => {
         disruptVal.textContent = parseFloat(e.target.value).toFixed(2) + 'px';
+        if (currentMode === 'image') processStaticImage();
       });
     }
 
@@ -865,16 +866,33 @@
       imageInput.click();
     }
 
+    function handleImageFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      staticImage.src = url;
+      staticImage.onload = () => {
+        imageDropzone.style.display = 'none';
+        processStaticImage();
+        updateActionBarForImage();
+      };
+    }
+
     imageInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        const url = URL.createObjectURL(file);
-        staticImage.src = url;
-        staticImage.onload = () => {
-          imageDropzone.style.display = 'none';
-          processStaticImage();
-          updateActionBarForImage();
-        };
+      handleImageFile(e.target.files[0]);
+    });
+
+    imageDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      imageDropzone.style.borderColor = 'var(--accent)';
+    });
+    imageDropzone.addEventListener('dragleave', () => {
+      imageDropzone.style.borderColor = 'var(--border)';
+    });
+    imageDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      imageDropzone.style.borderColor = 'var(--border)';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleImageFile(e.dataTransfer.files[0]);
       }
     });
 
@@ -886,7 +904,7 @@
       statusText.innerText = 'Image Processing...';
       metricsText.innerText = `${canvas.width}x${canvas.height}`;
       handsDetector.send({ image: staticImage }).then(() => {
-        statusText.innerText = 'Image Protected';
+        // statusText updated in onDetectionResults
       });
     }
 
@@ -895,21 +913,38 @@
       videoInput.click();
     }
 
+    function handleVideoFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      staticVideo.src = url;
+      staticVideo.load();
+      staticVideo.onloadeddata = () => {
+        videoDropzone.style.display = 'none';
+        canvas.width = staticVideo.videoWidth || 640;
+        canvas.height = staticVideo.videoHeight || 480;
+        metricsText.innerText = `${canvas.width}x${canvas.height}`;
+        updateActionBarForVideo();
+        // Render initial frame
+        handsDetector.send({ image: staticVideo });
+      };
+    }
+
     videoInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        const url = URL.createObjectURL(file);
-        staticVideo.src = url;
-        staticVideo.load();
-        staticVideo.onloadeddata = () => {
-          videoDropzone.style.display = 'none';
-          canvas.width = staticVideo.videoWidth || 640;
-          canvas.height = staticVideo.videoHeight || 480;
-          metricsText.innerText = `${canvas.width}x${canvas.height}`;
-          updateActionBarForVideo();
-          // Render initial frame
-          handsDetector.send({ image: staticVideo });
-        };
+      handleVideoFile(e.target.files[0]);
+    });
+
+    videoDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      videoDropzone.style.borderColor = 'var(--accent)';
+    });
+    videoDropzone.addEventListener('dragleave', () => {
+      videoDropzone.style.borderColor = 'var(--border)';
+    });
+    videoDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      videoDropzone.style.borderColor = 'var(--border)';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleVideoFile(e.dataTransfer.files[0]);
       }
     });
 
@@ -1129,6 +1164,10 @@
 
       if (currentMode === 'webcam') {
         statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting Hands...';
+      } else if (currentMode === 'image') {
+        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'No Hands Detected';
+      } else if (currentMode === 'video') {
+        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting in Video...';
       }
     }
 

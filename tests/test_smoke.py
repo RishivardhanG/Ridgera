@@ -59,15 +59,29 @@ def test_cli_help(capsys):
     assert "Ridgera: Fingerprint Privacy Protection System" in captured.out
 
 
-def test_cli_subcommands(capsys):
-    """Verify CLI subcommand stubs execute cleanly."""
-    assert main(["protect-image", "--input", "in.jpg", "--output", "out.jpg"]) == 0
-    captured = capsys.readouterr()
-    assert "in.jpg -> out.jpg" in captured.out
+def test_cli_subcommands(capsys, tmp_path):
+    """Verify CLI subcommands execute cleanly."""
+    import cv2
+    import numpy as np
 
-    assert main(["protect-video", "--input", "in.mp4", "--output", "out.mp4"]) == 0
+    in_img = tmp_path / "in.png"
+    cv2.imwrite(str(in_img), np.zeros((20, 20, 3), dtype=np.uint8))
+    out_img = tmp_path / "out.png"
+
+    assert main(["protect-image", "--input", str(in_img), "--output", str(out_img)]) == 0
     captured = capsys.readouterr()
-    assert "in.mp4 -> out.mp4" in captured.out
+    assert "Successfully processed image" in captured.out
+
+    in_vid = tmp_path / "in.mp4"
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    writer = cv2.VideoWriter(str(in_vid), fourcc, 10.0, (50, 50))
+    writer.write(np.zeros((50, 50, 3), dtype=np.uint8))
+    writer.release()
+    out_vid = tmp_path / "out.mp4"
+
+    assert main(["protect-video", "--input", str(in_vid), "--output", str(out_vid), "--backend", "opencv"]) == 0
+    captured = capsys.readouterr()
+    assert "Video protection complete" in captured.out
 
     assert main(["list-devices"]) == 0
     captured = capsys.readouterr()

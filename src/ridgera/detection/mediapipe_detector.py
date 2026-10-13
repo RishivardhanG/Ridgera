@@ -48,6 +48,19 @@ class MediaPipeDetector:
         self.mp_draw = mp.solutions.drawing_utils
         self.mp_conn = mp.solutions.hands.HAND_CONNECTIONS
 
+    def detect(self, frame: np.ndarray, frame_index: int = 0) -> List[FingertipRegion]:
+        """Detect visible fingertips in frame.
+
+        Args:
+            frame: Input BGR image array.
+            frame_index: Current frame index.
+
+        Returns:
+            List of detected FingertipRegion instances.
+        """
+        regions, _ = self.detect_with_hands(frame, frame_index=frame_index)
+        return regions
+
     def detect_with_hands(
         self, frame: np.ndarray, frame_index: int = 0
     ) -> Tuple[List[FingertipRegion], List[Dict[str, Any]]]:

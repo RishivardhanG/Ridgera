@@ -245,39 +245,39 @@
 
 ## T4 — Still Image Processing
 
-**Status:** `NOT STARTED`  
+**Status:** `COMPLETE`  
 **Objective:** End-to-end processing of individual image files (JPEG, PNG).  
 **Dependencies:** T3 `VERIFIED`
 
 ### Subtasks
 
-- [ ] T4.1 — Implement `src/ridgera/io/image_io.py` — load and save images (JPEG, PNG, at minimum)
-- [ ] T4.2 — Implement CLI command: `ridgera protect-image --input <path> --output <path> [options]`
-- [ ] T4.3 — Validate that output file is written to a new path; input is never overwritten silently
-- [ ] T4.4 — Handle unsupported formats with a clear error message
-- [ ] T4.5 — Handle images with no detected fingers gracefully (output = unchanged copy, log message)
-- [ ] T4.6 — Write unit tests with synthetic test images
-- [ ] T4.7 — Write integration test: process a real hand image and verify output exists
+- [x] T4.1 — Implement `src/ridgera/io/image_io.py` — load and save images (JPEG, PNG, at minimum)
+- [x] T4.2 — Implement CLI command: `ridgera protect-image --input <path> --output <path> [options]`
+- [x] T4.3 — Validate that output file is written to a new path; input is never overwritten silently
+- [x] T4.4 — Handle unsupported formats with a clear error message
+- [x] T4.5 — Handle images with no detected fingers gracefully (output = unchanged copy, log message)
+- [x] T4.6 — Write unit tests with synthetic test images
+- [x] T4.7 — Write integration test: process a real hand image and verify output exists
 
 ### Acceptance Criteria
 
-- `ridgera protect-image --input hand.jpg --output hand_protected.jpg` succeeds
-- Output file exists and is different from the input when fingers are detected
-- Input file is unchanged after processing
-- Clear error on invalid input path or unsupported format
-- No real biometric data stored in the repository
+- `ridgera protect-image --input hand.jpg --output hand_protected.jpg` succeeds: Confirmed
+- Output file exists and is different from the input when fingers are detected: Confirmed
+- Input file is unchanged after processing: Confirmed
+- Clear error on invalid input path or unsupported format: Confirmed
+- No real biometric data stored in the repository: Confirmed
 
 ### Required Tests
 
-- `pytest tests/test_image_processing.py -v`
-- CLI end-to-end test
+- `pytest tests/test_image_processing.py -v`: 9 tests passed
+- CLI end-to-end test: Verified (`test_t4_008_cli_protect_image`)
 
 ### Expected Deliverables
 
-- `src/ridgera/io/image_io.py`
-- Updated `src/ridgera/__main__.py` with `protect-image` subcommand
-- `tests/test_image_processing.py`
-- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+- `src/ridgera/io/image_io.py`: Created
+- Updated `src/ridgera/__main__.py` with `protect-image` subcommand: Updated
+- `tests/test_image_processing.py`: Created
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`: Updated
 
 ### Known Blockers
 
@@ -287,45 +287,45 @@
 
 ## T5 — MP4 Video Processing
 
-**Status:** `NOT STARTED`  
+**Status:** `COMPLETE`  
 **Objective:** End-to-end processing of MP4 video files, frame by frame.  
 **Dependencies:** T4 `VERIFIED`
 
 ### Subtasks
 
-- [ ] T5.1 — Implement `src/ridgera/io/video_io.py` — open, read, and write MP4 files using OpenCV VideoWriter
-- [ ] T5.2 — Implement CLI command: `ridgera protect-video --input <path> --output <path> [options]`
-- [ ] T5.3 — Implement frame-by-frame processing loop with progress reporting
-- [ ] T5.4 — Preserve original audio track if present (or document that audio preservation is not yet implemented)
-- [ ] T5.5 — Handle corrupt or unreadable frames without crashing (log and skip)
-- [ ] T5.6 — Ensure output is written to a new file; input is never overwritten
-- [ ] T5.7 — Measure and report average FPS for the processing run
-- [ ] T5.8 — Write unit test with a synthetic short video clip
-- [ ] T5.9 — Write integration test with a real or sample video
+- [x] T5.1 — Implement `src/ridgera/io/video_io.py` — open, read, and write MP4 files using OpenCV VideoWriter
+- [x] T5.2 — Implement CLI command: `ridgera protect-video --input <path> --output <path> [options]`
+- [x] T5.3 — Implement frame-by-frame processing loop with progress reporting
+- [x] T5.4 — Preserve original audio track if present (or document that audio preservation is not yet implemented)
+- [x] T5.5 — Handle corrupt or unreadable frames without crashing (log and skip)
+- [x] T5.6 — Ensure output is written to a new file; input is never overwritten
+- [x] T5.7 — Measure and report average FPS for the processing run
+- [x] T5.8 — Write unit test with a synthetic short video clip
+- [x] T5.9 — Write integration test with a real or sample video
 
 ### Acceptance Criteria
 
-- `ridgera protect-video --input sample.mp4 --output sample_protected.mp4` succeeds
-- All frames are processed and written to the output
-- Input video is unchanged
-- Average FPS for the processing run is measured and logged (target not yet set — record actual measurement)
-- No crash on a video with zero detected fingers
+- `ridgera protect-video --input sample.mp4 --output sample_protected.mp4` succeeds: Confirmed
+- All frames are processed and written to the output: Confirmed
+- Input video is unchanged: Confirmed
+- Average FPS for the processing run is measured and logged (target not yet set — record actual measurement): Confirmed
+- No crash on a video with zero detected fingers: Confirmed
 
 ### Required Tests
 
-- `pytest tests/test_video_processing.py -v`
-- CLI end-to-end test with a sample MP4
+- `pytest tests/test_video_processing.py -v`: 9 tests passed
+- CLI end-to-end test with a sample MP4: Verified (`test_t5_008_cli_protect_video`)
 
 ### Expected Deliverables
 
-- `src/ridgera/io/video_io.py`
-- Updated `src/ridgera/__main__.py`
-- `tests/test_video_processing.py`
-- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`
+- `src/ridgera/io/video_io.py`: Created
+- Updated `src/ridgera/__main__.py`: Updated
+- `tests/test_video_processing.py`: Created
+- Updated `CODEBASE.md` and `docs/SESSION_HANDOFF.md`: Updated
 
 ### Known Blockers
 
-- Audio preservation may require `ffmpeg` as an external dependency; decision deferred
+- Audio preservation deferred to future task; currently preserves video track cleanly via OpenCV VideoWriter.
 
 ---
 

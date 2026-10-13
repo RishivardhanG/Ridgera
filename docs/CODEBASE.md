@@ -145,17 +145,34 @@ Ridgera/
 - **Performance:** Measured at ~1.46 ms per frame for 5 fingertip regions on Windows (Python 3.12).
 - **Safety & Limitations:** Obscures visual ridge texture; quantitative resistance against biometric extractors is evaluated in Task T6.
 
-### Image I/O `[PLANNED]`
+### Image I/O `[CURRENT]`
 
-- Load and save JPEG and PNG.
-- Never overwrite the input file.
-- Provide a CLI subcommand `protect-image`.
+- **Status:** Implemented and verified in Task T4.
+- **Approach:**
+  - `load_image` and `save_image` in `src/ridgera/io/image_io.py` supporting JPEG, PNG, BMP, WebP, and TIFF.
+  - Safe file writes: prevents silent overwrites unless explicitly requested via `overwrite=True`. Disallows identical input/output paths.
+  - `protect_still_image`: End-to-end processing pipeline coordinating detection and scrambling with graceful fallback when 0 fingers are found.
+  - CLI subcommand: `ridgera protect-image --input <path> --output <path> [--strategy <blur|pixelate|noise>] [--overwrite]`.
+  - Verified across 9 unit and integration tests in `tests/test_image_processing.py`.
 
-### Video I/O `[PLANNED]`
+### Video I/O `[CURRENT]`
 
-- Frame-by-frame MP4 processing using OpenCV `VideoCapture` / `VideoWriter`.
-- Provide a CLI subcommand `protect-video`.
-- Audio preservation: `[UNVERIFIED]` — may require `ffmpeg`.
+- **Status:** Implemented and verified in Task T5.
+- **Approach:**
+  - `get_video_metadata` and `protect_video` in `src/ridgera/io/video_io.py` using OpenCV `VideoCapture` and `VideoWriter`.
+  - Frame-by-frame streaming loop with live progress reporting and elapsed time / FPS metrics.
+  - Resilient frame handling: skips corrupt or zero-size frames without crashing.
+  - Safe file writes: prevents overwriting source video without explicit `--overwrite` flag.
+  - CLI subcommand: `ridgera protect-video --input <path> --output <path> [--strategy <blur|pixelate|noise>] [--overwrite]`.
+  - Verified across 9 unit and integration tests in `tests/test_video_processing.py`.
+
+### Web Studio `[CURRENT]`
+
+- **Status:** Implemented and verified in Task T5.1 (`web/index.html`).
+- **Approach:**
+  - Single-page zero-telemetry studio categorized into Live Camera, Still Image, and Video Sequence.
+  - 100% client-side privacy guarantee: no images, frames, or telemetry sent across the network.
+  - Direct canvas video recording and export for processed video streams.
 
 ### Virtual Camera `[PLANNED]`
 

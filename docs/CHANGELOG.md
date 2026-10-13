@@ -41,6 +41,12 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 - `src/ridgera/protection/__init__.py` — Unified `protect_frame` entry point and module exports (T3)
 - `tests/test_protection.py` — 11 unit and integration tests PT-001 through PT-011 for scrambling verification (T3)
 - `scripts/visualize_protection.py` — Visual inspection tool for image and webcam protection with side-by-side comparison (T3)
+- `src/ridgera/io/image_io.py` — Safe image loader, saver, and end-to-end still image protection pipeline (T4)
+- `tests/test_image_processing.py` — 9 unit, integration, and CLI tests for still image processing (T4)
+- `src/ridgera/io/video_io.py` — MP4 metadata extractor and frame-by-frame protection pipeline with progress reporting and FPS metrics (T5)
+- `tests/test_video_processing.py` — 9 unit, integration, and CLI tests for video processing (T5)
+- `src/ridgera/__main__.py` — Connected CLI entry points `protect-image` and `protect-video` (T4, T5)
+- `web/index.html` — Interactive Web Studio with drag-and-drop file upload for still images and video sequences, live dynamic parameter re-processing, and multi-mode status reporting (T5.1)
 
 ### Fixed
 - `TODO.md` — T0 status corrected to `IN PROGRESS`; skill subtask T0.12b added (post-T0 validation)

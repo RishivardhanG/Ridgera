@@ -7,12 +7,12 @@ This document provides a concise, high-level overview of project completion stat
 ## Overall Progress
 
 ```
-[████░░░░░░░░░░░░░░░░] 4 of 23 Core Tasks Completed (17.4%)
+[███████░░░░░░░░░░░░░] 7 of 23 Core Tasks Completed (30.4%)
 ```
 
-- **Current Phase:** Phase 1 — Non-AI OpenCV Baseline Engine (**100% COMPLETE**)
-- **Last Completed Task:** `T3` — Ridge-Scrambling Protection Module (`COMPLETE`)
-- **Next Authorized Task:** `T4` — Still Image Processing (`PENDING AUTHORIZATION`)
+- **Current Phase:** Phase 2 — File-Based Pipelines & Web Studio (**100% COMPLETE**)
+- **Last Completed Task:** `T4`, `T5`, `T5.1` — Image/Video File CLI & Web Studio (`COMPLETE`)
+- **Next Authorized Task:** `T6` — Detection & Protection Evaluation (`PENDING AUTHORIZATION`)
 
 ---
 
@@ -30,13 +30,13 @@ This document provides a concise, high-level overview of project completion stat
 - [x] **T3 — Ridge-Scrambling Protection Module** (`COMPLETE`)
   - Selectable blur, pixelation, noise, and imperceptible sub-pixel adversarial ridge disruption (`disrupt`) with zero-boundary displacement guarantee (100% clean, crisp natural contours). Verified across 12 protection tests (36 total passing in suite).
 
-### Phase 2: File-Based Pipelines & Web Studio
-- [ ] **T4 — Still Image Processing** (`PENDING`)
-  - Standalone CLI command `ridgera protect-image` to process and save protected JPEG/PNG images.
-- [ ] **T5 — Video File Processing** (`PENDING`)
-  - Standalone CLI command `ridgera protect-video` to process and export protected MP4 files frame-by-frame.
-- [ ] **T5.1 — Professional Minimalist Web Studio** (`PENDING`)
-  - Clean, minimalist web interface with authentic landing page and working section categorizing live camera, still image, and video protection without AI clichés or fake stats.
+### Phase 2: File-Based Pipelines & Web Studio (100% COMPLETE)
+- [x] **T4 — Still Image Processing** (`COMPLETE`)
+  - Robust image I/O with format validation, non-destructive output guarantees, and standalone CLI `ridgera protect-image`. Verified across 9 image processing tests.
+- [x] **T5 — Video File Processing** (`COMPLETE`)
+  - Frame-by-frame MP4 video pipeline with metadata extraction, progress telemetry, corrupt frame resilience, and standalone CLI `ridgera protect-video`. Verified across 9 video processing tests.
+- [x] **T5.1 — Professional Minimalist Web Studio** (`COMPLETE`)
+  - Clean, minimalist web studio with working sections categorizing live camera, still image (drag-and-drop), and video processing with client-side export and zero telemetry. All 55 test suite checks passing.
 
 ### Phase 3: Empirical Evaluation & Benchmarking
 - [ ] **T6 — Detection & Protection Evaluation** (`PENDING`)
