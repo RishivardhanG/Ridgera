@@ -31,8 +31,8 @@ class MediaPipeDetector:
         self,
         static_image_mode: bool = False,
         max_num_hands: int = 2,
-        min_detection_confidence: float = 0.15,
-        min_tracking_confidence: float = 0.15,
+        min_detection_confidence: float = 0.50,
+        min_tracking_confidence: float = 0.50,
     ) -> None:
         if not HAS_MEDIAPIPE:
             raise RuntimeError(
@@ -130,9 +130,6 @@ class MediaPipeDetector:
             mag = math.hypot(nx, ny, nz)
 
             # Palmar normal: points OUT of the palm surface towards the camera
-            # For a Right hand, v_axis x v_knuckles points palmar (+Z when facing camera).
-            # For a Left hand, knuckle vector is reversed across radial-ulnar axis,
-            # so palmar normal is -(v_axis x v_knuckles).
             if hand_label == "Right":
                 palmar_nz = (nz / mag) if mag > 0 else 0.0
             else:
@@ -148,12 +145,11 @@ class MediaPipeDetector:
             palm_r = int(max(10, hand_scale * 0.28))
 
             # Strict orientation gating:
-            # Palm facing camera produces palmar_nz in [+0.20, +1.0].
-            # Back of hand (dorsal knuckles/fingernails) produces palmar_nz in [-1.0, -0.10].
-            # Fingerprints exist exclusively on the palmar surface.
-            is_palm_facing = palmar_nz > 0.15
+            # Palm facing camera produces palmar_nz in [+0.28, +1.0].
+            # Back of hand produces palmar_nz in [-1.0, 0.0].
+            is_palm_facing = palmar_nz > 0.28
 
-            # 2. 3D finger extension checks (robust across close-up perspective distortion)
+            # 2. 3D finger extension checks
             def d3d(idx1: int, idx2: int) -> float:
                 pt1, pt2 = lms.landmark[idx1], lms.landmark[idx2]
                 return math.hypot(pt1.x - pt2.x, pt1.y - pt2.y, pt1.z - pt2.z)
@@ -198,12 +194,13 @@ class MediaPipeDetector:
                         jx, jy = joint_pt.x * w, joint_pt.y * h
 
                         dist_joint = math.hypot(tx - jx, ty - jy)
-                        r = int(max(12, min(95, dist_joint * 0.60)))
+                        r = int(max(14, min(95, dist_joint * 0.65)))
 
-                        # Dual-anchor capsule coverage: tip apex (upper part) + volar cushion (lower contact pad)
+                        # 3-anchor continuous anatomical capsule spanning apex, central volar cushion, and flexion crease
                         anchors = [
                             (tx, ty),                                       # 1. Tip apex (upper part)
-                            (tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45), # 2. Volar cushion (lower contact pad)
+                            (tx * 0.60 + jx * 0.40, ty * 0.60 + jy * 0.40), # 2. Central volar cushion
+                            (tx * 0.25 + jx * 0.75, ty * 0.25 + jy * 0.75), # 3. Lower contact pad right to joint crease
                         ]
 
                         for ax, ay in anchors:

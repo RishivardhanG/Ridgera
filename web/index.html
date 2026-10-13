@@ -700,11 +700,15 @@
     // State
     let currentMode = 'webcam'; // 'webcam', 'image', 'video'
     let isCameraActive = false;
-    let cameraInstance = null;
+    let isProcessingFrame = false;
+    let cameraAnimationId = null;
     let handsDetector = null;
+
     let isVideoPlaying = false;
+    let isExportingVideo = false;
+    let videoProcessingFrame = false;
     let videoAnimationId = null;
-    let lastInferenceTimestamp = performance.now();
+
     let frameRateCounter = [];
 
     // MediaRecorder for Video export
@@ -717,11 +721,13 @@
         locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
       });
 
+      // minDetectionConfidence & minTrackingConfidence set to 0.50
+      // Eliminates false positive detections on face and dorsal hand jitter
       handsDetector.setOptions({
         maxNumHands: 2,
         modelComplexity: 1,
-        minDetectionConfidence: 0.15,
-        minTrackingConfidence: 0.15
+        minDetectionConfidence: 0.50,
+        minTrackingConfidence: 0.50
       });
 
       handsDetector.onResults(onDetectionResults);
@@ -793,60 +799,87 @@
         <button class="btn btn-secondary" onclick="triggerVideoPicker()">
           Change Video
         </button>
-        <button class="btn btn-secondary" id="btn-video-play" onclick="toggleVideoPlayback()" ${staticVideo.src ? '' : 'disabled'}>
-          ${isVideoPlaying ? 'Pause' : 'Play'}
+        <button class="btn btn-secondary" id="btn-video-play" onclick="toggleVideoPlayback()" ${staticVideo.src && !isExportingVideo ? '' : 'disabled'}>
+          ${isVideoPlaying ? 'Pause' : 'Play Preview'}
         </button>
-        <button class="btn btn-primary" id="btn-video-export" onclick="downloadRecordedVideo()" style="display: none;">
-          Export Video
+        <button class="btn btn-primary" id="btn-video-export-full" onclick="exportFullProtectedVideo()" ${staticVideo.src && !isExportingVideo ? '' : 'disabled'}>
+          ${isExportingVideo ? 'Exporting...' : 'Export Protected Video'}
         </button>
       `;
+    }
+
+    // Crash-proof Webcam Frame Loop
+    async function processWebcamFrame() {
+      if (!isCameraActive || currentMode !== 'webcam') return;
+
+      if (webcamVideo.readyState >= 2 && webcamVideo.videoWidth > 0 && webcamVideo.videoHeight > 0) {
+        if (!isProcessingFrame && handsDetector) {
+          isProcessingFrame = true;
+          try {
+            if (canvas.width !== webcamVideo.videoWidth || canvas.height !== webcamVideo.videoHeight) {
+              canvas.width = webcamVideo.videoWidth;
+              canvas.height = webcamVideo.videoHeight;
+            }
+            await handsDetector.send({ image: webcamVideo });
+          } catch (err) {
+            console.warn('Frame dropped in inference:', err);
+          } finally {
+            isProcessingFrame = false;
+          }
+        }
+      }
+
+      if (isCameraActive && currentMode === 'webcam') {
+        cameraAnimationId = requestAnimationFrame(processWebcamFrame);
+      }
     }
 
     // Camera Handlers
     function startCamera() {
       if (isCameraActive) return;
+      statusDot.className = 'status-dot';
+      statusText.innerText = 'Connecting Camera...';
+
       navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } }
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
       }).then(stream => {
         webcamVideo.srcObject = stream;
-        webcamVideo.play();
-        isCameraActive = true;
-
-        if (!cameraInstance) {
-          cameraInstance = new Camera(webcamVideo, {
-            onFrame: async () => {
-              if (currentMode === 'webcam' && isCameraActive) {
-                if (canvas.width !== webcamVideo.videoWidth || canvas.height !== webcamVideo.videoHeight) {
-                  canvas.width = webcamVideo.videoWidth || 640;
-                  canvas.height = webcamVideo.videoHeight || 480;
-                }
-                await handsDetector.send({ image: webcamVideo });
-              }
-            },
-            width: 1280,
-            height: 720
+        webcamVideo.onloadedmetadata = () => {
+          webcamVideo.play().then(() => {
+            isCameraActive = true;
+            isProcessingFrame = false;
+            if (cameraAnimationId) cancelAnimationFrame(cameraAnimationId);
+            cameraAnimationId = requestAnimationFrame(processWebcamFrame);
+            statusDot.className = 'status-dot';
+            statusText.innerText = 'Camera Streaming';
+            updateActionBarForWebcam();
+          }).catch(err => {
+            console.error('Webcam play error:', err);
+            statusDot.className = 'status-dot standby';
+            statusText.innerText = 'Camera Paused';
           });
-        }
-        cameraInstance.start();
-        statusDot.className = 'status-dot';
-        statusText.innerText = 'Camera Streaming';
-        updateActionBarForWebcam();
+        };
       }).catch(err => {
         console.error('Camera access failed:', err);
         statusDot.className = 'status-dot standby';
         statusText.innerText = 'Camera Unavailable';
+        updateActionBarForWebcam();
       });
     }
 
     function stopCamera() {
+      isCameraActive = false;
+      isProcessingFrame = false;
+      if (cameraAnimationId) {
+        cancelAnimationFrame(cameraAnimationId);
+        cameraAnimationId = null;
+      }
       if (webcamVideo.srcObject) {
-        webcamVideo.srcObject.getTracks().forEach(t => t.stop());
+        try {
+          webcamVideo.srcObject.getTracks().forEach(t => t.stop());
+        } catch (e) {}
         webcamVideo.srcObject = null;
       }
-      if (cameraInstance) {
-        try { cameraInstance.stop(); } catch(e){}
-      }
-      isCameraActive = false;
     }
 
     function toggleCamera() {
@@ -949,16 +982,16 @@
     });
 
     function toggleVideoPlayback() {
-      if (!staticVideo.src) return;
+      if (!staticVideo.src || isExportingVideo) return;
       if (staticVideo.paused) {
+        staticVideo.loop = true;
         staticVideo.play();
         isVideoPlaying = true;
-        startCanvasRecorder();
         runVideoLoop();
       } else {
         staticVideo.pause();
         isVideoPlaying = false;
-        stopCanvasRecorder();
+        if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
       }
       updateActionBarForVideo();
     }
@@ -966,59 +999,112 @@
     function stopVideo() {
       staticVideo.pause();
       isVideoPlaying = false;
-      stopCanvasRecorder();
       if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
     }
 
     function runVideoLoop() {
-      if (currentMode === 'video' && isVideoPlaying && !staticVideo.paused && !staticVideo.ended) {
-        handsDetector.send({ image: staticVideo }).then(() => {
+      if (currentMode === 'video' && (isVideoPlaying || isExportingVideo) && !staticVideo.paused && !staticVideo.ended) {
+        if (!videoProcessingFrame && staticVideo.readyState >= 2) {
+          videoProcessingFrame = true;
+          handsDetector.send({ image: staticVideo }).catch(err => {
+            console.warn('Video frame dropped:', err);
+          }).finally(() => {
+            videoProcessingFrame = false;
+            if (isExportingVideo) {
+              const pct = Math.min(100, Math.round((staticVideo.currentTime / (staticVideo.duration || 1)) * 100));
+              metricsText.innerText = `Exporting: ${pct}% • ${canvas.width}x${canvas.height}`;
+            }
+            if (currentMode === 'video' && (isVideoPlaying || isExportingVideo) && !staticVideo.paused && !staticVideo.ended) {
+              videoAnimationId = requestAnimationFrame(runVideoLoop);
+            }
+          });
+        } else {
           videoAnimationId = requestAnimationFrame(runVideoLoop);
-        });
+        }
       } else {
-        isVideoPlaying = false;
-        stopCanvasRecorder();
-        updateActionBarForVideo();
+        if (isExportingVideo) {
+          finishVideoExport();
+        } else {
+          isVideoPlaying = false;
+          updateActionBarForVideo();
+        }
       }
     }
 
-    // MediaRecorder for Canvas Video Export
-    function startCanvasRecorder() {
+    // Full Video Export (Frame-by-Frame Recording to MP4 / WebM)
+    function exportFullProtectedVideo() {
+      if (!staticVideo.src || isExportingVideo) return;
+      isExportingVideo = true;
+      isVideoPlaying = false;
+      stopVideo();
+
+      statusDot.className = 'status-dot';
+      statusText.innerText = 'Exporting Full Video...';
+      metricsText.innerText = 'Exporting: 0%...';
+      updateActionBarForVideo();
+
+      staticVideo.currentTime = 0;
+      staticVideo.loop = false;
+
+      let selectedMime = 'video/webm';
+      let fileExt = 'webm';
+      if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
+        selectedMime = 'video/mp4;codecs=avc1';
+        fileExt = 'mp4';
+      } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+        selectedMime = 'video/mp4';
+        fileExt = 'mp4';
+      } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) {
+        selectedMime = 'video/webm;codecs=vp9';
+        fileExt = 'webm';
+      }
+
       recordedVideoChunks = [];
-      try {
-        const stream = canvas.captureStream(30);
-        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedVideoChunks.push(e.data);
-        };
-        mediaRecorder.onstop = () => {
-          const exportBtn = document.getElementById('btn-video-export');
-          if (exportBtn && recordedVideoChunks.length > 0) {
-            exportBtn.style.display = 'inline-flex';
-          }
-        };
-        mediaRecorder.start();
-      } catch(e) {
-        console.warn('Canvas recorder unavailable:', e);
-      }
+      const stream = canvas.captureStream(30);
+      mediaRecorder = new MediaRecorder(stream, { mimeType: selectedMime });
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedVideoChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedVideoChunks, { type: selectedMime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ridgera-protected-video-${Date.now()}.${fileExt}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        isExportingVideo = false;
+        statusDot.className = 'status-dot';
+        statusText.innerText = 'Video Export Complete';
+        metricsText.innerText = `Saved (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`;
+        updateActionBarForVideo();
+      };
+
+      mediaRecorder.start();
+
+      staticVideo.onended = () => {
+        finishVideoExport();
+      };
+
+      staticVideo.play().then(() => {
+        runVideoLoop();
+      }).catch(err => {
+        console.error('Video export playback failed:', err);
+        finishVideoExport();
+      });
     }
 
-    function stopCanvasRecorder() {
+    function finishVideoExport() {
+      if (!isExportingVideo) return;
+      staticVideo.pause();
+      if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
       }
-    }
-
-    function downloadRecordedVideo() {
-      if (recordedVideoChunks.length === 0) return;
-      const blob = new Blob(recordedVideoChunks, { type: 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ridgera-protected-video-${Date.now()}.webm`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
     }
 
     // Snapshot Downloads
@@ -1108,26 +1194,45 @@
           let palmarZ = mag > 0 ? (nz / mag) : 0;
           if (handLabel === 'Left') palmarZ = -palmarZ;
 
-          // Palm surface facing camera has palmarZ > 0.15
-          // Back of hand (dorsal knuckles/fingernails) has negative palmarZ
-          const isPalmFacing = palmarZ > 0.15;
+          // Strict Palmar Orientation Gating:
+          // Palm facing camera produces palmarZ in [+0.28, +1.0]
+          // Back of hand produces palmarZ <= 0.28 (typically negative)
+          const isPalmFacing = palmarZ > 0.28;
 
           if (isPalmFacing) {
-            // Landmark pairs: [tipLandmark, jointLandmark]
-            // Thumb: tip (4) & IP joint (3)
-            // Index: tip (8) & DIP joint (7)
-            // Middle: tip (12) & DIP joint (11)
-            // Ring: tip (16) & DIP joint (15)
-            // Pinky: tip (20) & DIP joint (19)
-            const fingerPairs = [
-              [4, 3],
-              [8, 7],
-              [12, 11],
-              [16, 15],
-              [20, 19]
+            function d3d(idx1, idx2) {
+              const p1 = lms[idx1], p2 = lms[idx2];
+              return Math.hypot(p1.x - p2.x, p1.y - p2.y, (p1.z || 0) - (p2.z || 0));
+            }
+
+            function isExtended(tipIdx, pipIdx, mcpIdx) {
+              const dTipMcp = d3d(tipIdx, mcpIdx);
+              const dPipMcp = d3d(pipIdx, mcpIdx);
+              const dTipPip = d3d(tipIdx, pipIdx);
+              const dMcpPip = d3d(mcpIdx, pipIdx);
+              return dTipMcp > (dPipMcp * 1.18) && dTipPip > (dMcpPip * 0.32);
+            }
+
+            const thumbExt = d3d(4, 2) > (d3d(3, 2) * 1.15);
+            const fingerExtensions = [
+              thumbExt,
+              isExtended(8, 6, 5),
+              isExtended(12, 10, 9),
+              isExtended(16, 14, 13),
+              isExtended(20, 18, 17)
             ];
 
-            fingerPairs.forEach(([tipIdx, jointIdx]) => {
+            const fingerPairs = [
+              [4, 3],   // Thumb
+              [8, 7],   // Index
+              [12, 11], // Middle
+              [16, 15], // Ring
+              [20, 19]  // Pinky
+            ];
+
+            fingerPairs.forEach(([tipIdx, jointIdx], fIdx) => {
+              if (!fingerExtensions[fIdx]) return;
+
               const tip = lms[tipIdx];
               const joint = lms[jointIdx];
 
@@ -1140,12 +1245,16 @@
               const jy = joint.y * canvas.height;
 
               const distToJoint = Math.hypot(tx - jx, ty - jy);
-              const radius = Math.max(12, Math.round(distToJoint * 0.60));
+              const radius = Math.max(14, Math.round(distToJoint * 0.65));
 
-              // Dual-anchor capsule: covers upper apex and lower volar cushion with zero gap
+              // 3-anchor continuous anatomical capsule:
+              // 1. Tip apex (upper distal edge)
+              // 2. Central volar cushion (fingerprint core)
+              // 3. Lower contact pad (flexion crease boundary)
               const anchors = [
-                [tx, ty],                                       // 1. Tip apex (upper part)
-                [tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45] // 2. Volar cushion (lower contact pad)
+                [tx, ty],
+                [tx * 0.60 + jx * 0.40, ty * 0.60 + jy * 0.40],
+                [tx * 0.25 + jx * 0.75, ty * 0.25 + jy * 0.75]
               ];
 
               anchors.forEach(([ax, ay]) => {
@@ -1154,8 +1263,9 @@
               protectedCount++;
 
               if (toggleBounds.checked) {
-                drawSubtleRing(ctx, tx, ty, radius);
-                drawSubtleRing(ctx, tx * 0.55 + jx * 0.45, ty * 0.55 + jy * 0.45, radius);
+                anchors.forEach(([ax, ay]) => {
+                  drawSubtleRing(ctx, ax, ay, radius);
+                });
               }
             });
           }
