@@ -1,34 +1,14 @@
-"""Ridgera detection module exports."""
+"""Conventional OpenCV and AI-based fingertip detection module."""
 
+from typing import List, Optional, Tuple
+import numpy as np
+
+from ridgera.config import DetectionConfig
 from ridgera.detection.fingertip_locator import FingertipLocator
 from ridgera.detection.hand_detector import HandDetector
 from ridgera.detection.skin_segmentor import SkinSegmentor
 from ridgera.detection.types import FingertipRegion, HandContour
 
-try:
-    from ridgera.detection.mediapipe_detector import HAS_MEDIAPIPE, MediaPipeDetector
-except (ImportError, RuntimeError):
-    HAS_MEDIAPIPE = False
-    MediaPipeDetector = None
-
-try:
-    from ridgera.detection.yolo_detector import YOLOStandaloneDetector
-    HAS_YOLO = True
-except (ImportError, RuntimeError):
-    HAS_YOLO = False
-    YOLOStandaloneDetector = None
-
-__all__ = [
-    "FingertipLocator",
-    "FingertipRegion",
-    "HAS_MEDIAPIPE",
-    "HAS_YOLO",
-    "HandContour",
-    "HandDetector",
-    "MediaPipeDetector",
-    "SkinSegmentor",
-    "YOLOStandaloneDetector",
-]
 
 class FingertipDetector:
     """Unified detector coordinating skin segmentation, hand detection, and fingertip localization."""
@@ -45,15 +25,7 @@ class FingertipDetector:
         self.fingertip_locator = FingertipLocator(self.config)
 
     def detect(self, frame: np.ndarray, frame_index: int = 0) -> List[FingertipRegion]:
-        """Detect visible fingertips in an image or video frame.
-
-        Args:
-            frame: Input BGR image array of shape (H, W, 3).
-            frame_index: Index of the current video frame, or 0 for still images.
-
-        Returns:
-            List of FingertipRegion objects found across all detected hands (0 to 10).
-        """
+        """Detect visible fingertips in an image or video frame."""
         if frame is None or not isinstance(frame, np.ndarray) or frame.size == 0:
             return []
 
@@ -90,15 +62,7 @@ class FingertipDetector:
     def detect_with_hands(
         self, frame: np.ndarray, frame_index: int = 0
     ) -> Tuple[List[FingertipRegion], List[HandContour]]:
-        """Detect visible fingertips along with extracted hand contours for structural visualization.
-
-        Args:
-            frame: Input BGR image array.
-            frame_index: Index of current frame.
-
-        Returns:
-            Tuple of (List[FingertipRegion], List[HandContour]).
-        """
+        """Detect visible fingertips along with extracted hand contours for structural visualization."""
         if frame is None or not isinstance(frame, np.ndarray) or frame.size == 0:
             return [], []
 
@@ -133,7 +97,7 @@ class FingertipDetector:
 def cv2_count_nonzero(arr: np.ndarray) -> int:
     """Safely count non-zero elements in a numpy array."""
     import cv2
-    return int(cv2.countNonZero(arr)) if len(arr.shape) == 2 else int(np.count_nonzero(arr))
+    return int(cv2.countZero(arr)) if len(arr.shape) == 2 and hasattr(cv2, "countZero") else int(np.count_nonzero(arr))
 
 
 def detect_fingertips(
@@ -141,25 +105,24 @@ def detect_fingertips(
     config: Optional[DetectionConfig] = None,
     frame_index: int = 0,
 ) -> List[FingertipRegion]:
-    """Convenience function to detect fingertips on a single frame.
-
-    Args:
-        frame: BGR image array.
-        config: Optional detection configuration.
-        frame_index: Optional frame index.
-
-    Returns:
-        List of detected FingertipRegion instances.
-    """
+    """Convenience function to detect fingertips on a single frame."""
     detector = FingertipDetector(config)
     return detector.detect(frame, frame_index=frame_index)
 
 
+# Optional AI / Deep Learning Detectors (gracefully handled if dependencies are absent in CI)
 try:
     from ridgera.detection.mediapipe_detector import HAS_MEDIAPIPE, MediaPipeDetector
-except ImportError:
+except (ImportError, RuntimeError):
     HAS_MEDIAPIPE = False
     MediaPipeDetector = None
+
+try:
+    from ridgera.detection.yolo_detector import YOLOStandaloneDetector
+    HAS_YOLO = True
+except (ImportError, RuntimeError):
+    HAS_YOLO = False
+    YOLOStandaloneDetector = None
 
 
 __all__ = [
@@ -167,9 +130,12 @@ __all__ = [
     "FingertipLocator",
     "FingertipRegion",
     "HAS_MEDIAPIPE",
+    "HAS_YOLO",
     "HandContour",
     "HandDetector",
     "MediaPipeDetector",
     "SkinSegmentor",
+    "YOLOStandaloneDetector",
+    "cv2_count_nonzero",
     "detect_fingertips",
 ]
