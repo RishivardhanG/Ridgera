@@ -10,7 +10,8 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "OSI-Approved (TBD)" }
 authors = [
-    { name = "Ridgera Contributors" }
+    { name = "Rishivardhan G" },
+    { name = "Daiwik Meesala {ClutxhGOD!}" }
 ]
 keywords = ["privacy", "fingerprint", "computer-vision", "opencv", "virtual-camera"]
 classifiers = [
