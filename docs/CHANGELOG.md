@@ -10,6 +10,27 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+### Session 2026-10-15 — Dual-Author Attribution, License, AI Training Pipeline
+
+#### Added
+- `AUTHORS.md` — Formal open-source contributor/author attribution file specifying co-creator architectural roles (Rishivardhan G & Daiwik Meesala)
+- `LICENSE` — MIT License with dual copyright assignment to both co-creators (2026)
+- `docs/TECHNICAL_DECISIONS.md` TD-10 — Generative Synthetic Ridge Replacement vs. Destructive Blur (4K U-Net generator architecture decision)
+- `docs/TECHNICAL_DECISIONS.md` TD-11 — Camera Field Effect Sensor Profiling (Adaptive Lens MTF & Dither Matching pipeline decision)
+- `scripts/prepare_polyu_dataset.py` — PolyU Contactless 2D Fingerprint dataset preprocessing pipeline (1400×900 px, YOLO-format annotations, train/val/test splits)
+- RTX 3060 (12 GB VRAM) deep-learning training infrastructure and PyTorch/CUDA environment setup (T15.1, T15.2)
+
+#### Changed
+- `pyproject.toml` — License updated to MIT, author emails and GitHub handles added, `License :: OSI Approved :: MIT License` classifier added
+- `README.md` — Added Core Authors & Research Team section with GitHub badges and roles; updated license section to reflect MIT; updated development status
+- `docs/AI_MODEL_PLAN.md` — Phase 7 updated with PolyU dataset actuals, YOLOv8n detector specs, 4K U-Net generator architecture, and RTX 3060 training details; T14/T15 status updated
+- `docs/TODO.md` — T14 marked `COMPLETE` (PolyU dataset selected, all subtasks verified); T15 marked `IN PROGRESS` (training environment + pipeline ready)
+- `PROGRESS.md` — Overall progress updated to 43.5% (10/23 tasks); current phase updated to Phase 7 AI integration
+
+---
+
+### Session 2026-10-12 through 2026-10-14 — Original Entries
+
 ### Added
 - `TODO.md` — Task management file with full development roadmap (T0)
 - `CODEBASE.md` — Central technical reference (T0)

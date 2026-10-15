@@ -30,7 +30,7 @@ Ridgera is designed to intercept live video from a physical camera, detect visib
 
 ## Current Development Status
 
-* **Status:** Initial Development — Phase 0 / Phase 1 setup.
+* **Status:** Active Development — Phases 1–3 complete; Phase 7 (AI) in progress.
 * **Non-AI Baseline:** The initial computer-vision engine uses conventional OpenCV techniques only. Pretrained AI/ML models are deferred to Phase 7 (conditional upon baseline evaluation).
 * **Virtual Camera:** Platform-specific virtual cameras are designed and scheduled across Phases 4–6.
 
@@ -100,6 +100,19 @@ pytest tests/ -v
 
 ---
 
+## Core Authors & Research Team
+
+Ridgera is developed and maintained by:
+
+| Contributor | Role | GitHub |
+|---|---|---|
+| **Rishivardhan G** | Principal Architect & Computer Vision Lead | [![GitHub](https://img.shields.io/badge/GitHub-RishivardhanG-181717?logo=github)](https://github.com/RishivardhanG) |
+| **Daiwik Meesala** | Deep Learning Architect & Generative AI Lead | [![GitHub](https://img.shields.io/badge/GitHub-daiwikmeesala-181717?logo=github)](https://github.com/daiwikmeesala) |
+
+See [AUTHORS.md](AUTHORS.md) for detailed architectural roles and research contributions.
+
+---
+
 ## Contributing
 
 Please review [CONTRIBUTING.md](CONTRIBUTING.md) before submitting pull requests or making modifications. Development follows a strictly verified, one-task-at-a-time protocol.
@@ -108,4 +121,5 @@ Please review [CONTRIBUTING.md](CONTRIBUTING.md) before submitting pull requests
 
 ## License
 
-To be selected prior to public open-source release (see `TECHNICAL_DECISIONS.md` TD-08 and `TODO.md` T22.1).
+**MIT License** — Copyright (c) 2026 Rishivardhan G & Daiwik Meesala.  
+See [LICENSE](LICENSE) for full terms.

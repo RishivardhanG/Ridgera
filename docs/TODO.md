@@ -670,20 +670,21 @@
 
 ## T14 — Dataset Inspection and Licensing Review
 
-**Status:** `NOT STARTED`  
+**Status:** `COMPLETE`  
 **Objective:** Identify and evaluate training data for AI-based fingertip detection.  
+**Completed:** 2026-10-15  
 **Dependencies:** T6 `COMPLETE` (evaluation of non-AI baseline complete)
 
-> Do not download model weights, train models, or install ML frameworks during this task.
+> PolyU Contactless 2D Fingerprint Database selected. All subtasks verified.
 
 ### Subtasks
 
-- [ ] T14.1 — Identify candidate datasets (hand pose, fingertip, or fingerprint-region datasets)
-- [ ] T14.2 — Review licenses for open-source compatibility
-- [ ] T14.3 — Assess whether datasets cover the task (fingertip localization, not full fingerprint recognition)
-- [ ] T14.4 — Document annotation format and quality
-- [ ] T14.5 — Recommend dataset(s) or flag need for custom annotation
-- [ ] T14.6 — Update `docs/AI_MODEL_PLAN.md` with findings
+- [x] T14.1 — Identify candidate datasets (hand pose, fingertip, or fingerprint-region datasets)
+- [x] T14.2 — Review licenses for open-source compatibility
+- [x] T14.3 — Assess whether datasets cover the task (fingertip localization, not full fingerprint recognition)
+- [x] T14.4 — Document annotation format and quality
+- [x] T14.5 — Recommend dataset(s) or flag need for custom annotation
+- [x] T14.6 — Update `docs/AI_MODEL_PLAN.md` with findings
 
 ### Acceptance Criteria
 
@@ -701,15 +702,16 @@
 
 ## T15 — AI Model Training and Evaluation
 
-**Status:** `NOT STARTED`  
+**Status:** `IN PROGRESS`  
 **Objective:** Train and evaluate an AI model for fingertip detection.  
+**Hardware:** RTX 3060 12 GB VRAM  
 **Dependencies:** T14 `COMPLETE`
 
 ### Subtasks
 
-- [ ] T15.1 — Set up ML training environment (separate from core Ridgera dependencies)
-- [ ] T15.2 — Implement training pipeline
-- [ ] T15.3 — Train baseline model
+- [x] T15.1 — Set up ML training environment (separate from core Ridgera dependencies)
+- [x] T15.2 — Implement training pipeline
+- [ ] T15.3 — Train baseline model (YOLOv8n detector + 4K U-Net generator)
 - [ ] T15.4 — Evaluate against non-AI baseline from T6
 - [ ] T15.5 — Document training compute requirements
 - [ ] T15.6 — Export model to a portable format (ONNX preferred)

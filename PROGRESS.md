@@ -7,13 +7,13 @@ This document provides a concise, high-level overview of project completion stat
 ## Overall Progress
 
 ```
-[████████░░░░░░░░░░░░] 8 of 23 Core Tasks Completed (34.8%)
+[██████████░░░░░░░░░░] 10 of 23 Core Tasks Completed (43.5%)
 ```
 
-- **Current Phase:** Phase 3 — Empirical Evaluation & Benchmarking (Automated Evaluation `COMPLETE`)
-- **Last Completed Task:** `T6` — Detection & Protection Evaluation (`COMPLETE`)
-- **Active Task:** `T6.1` — User Interactive Cross-Check (`IN EVALUATION` via `USER_EVALUATION_CHECKLIST.md`)
-- **Next Authorized Task:** Phase 4: `T7` — Windows Desktop GUI Application (`PENDING AUTHORIZATION`)
+- **Current Phase:** Phase 7 — AI Model Integration (T15 `IN PROGRESS` on RTX 3060)
+- **Last Completed Task:** `T14` — Dataset Review & Ethics Screening (`COMPLETE`)
+- **Active Task:** `T15` — AI Hand/Fingertip Model Training (`IN PROGRESS`)
+- **Next Authorized Task:** Phase 7: `T15.3` — YOLOv8n Detector + 4K U-Net Generator Training
 
 ---
 
@@ -65,9 +65,11 @@ This document provides a concise, high-level overview of project completion stat
 - [ ] **T13 — macOS Packaging & Notarization** (`PENDING`)
   - Signed `.dmg` / `.app` bundle.
 
-### Phase 7: AI Model Integration (Conditional)
-- [ ] **T14 — Dataset Review & Ethics Screening** (`CONDITIONAL`)
-- [ ] **T15 — AI Hand/Fingertip Model Training** (`CONDITIONAL`)
+### Phase 7: AI Model Integration
+- [x] **T14 — Dataset Review & Ethics Screening** (`COMPLETE`)
+  - PolyU Contactless 2D Fingerprint Database selected (1400×900 px, ~3,000 images). Preprocessing pipeline `scripts/prepare_polyu_dataset.py` verified.
+- [ ] **T15 — AI Hand/Fingertip Model Training** (`IN PROGRESS`)
+  - YOLOv8n fingertip detector (fine-tuned on PolyU) + 4K U-Net generator (generative ridge replacement, TD-10). Training on RTX 3060 12 GB VRAM.
 - [ ] **T16 — AI Detection Path Deployment** (`CONDITIONAL`)
 
 ### Phase 8: Performance Optimization (Conditional)
