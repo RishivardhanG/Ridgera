@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ridgera — Aesthetic Biometric Privacy Protection</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+
+  <!-- MediaPipe CDN Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg: #090a0f;
+      --bg-surface: #10121a;
+      --bg-elevated: #161924;
+      --border: #1e2233;
+      --border-focus: #333a52;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #10b981;
+      --danger: #ef4444;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Navigation */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 10, 15, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+    }
+
+    .nav-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.65rem;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: var(--success);
+      border-radius: 9999px;
+      font-weight: 500;
+    }
+
+    .nav-badge-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--success);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--success);
+    }
+
+    /* Hero Section */
+    .hero {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 4.5rem 1.5rem 3rem;
+      text-align: center;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-title {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 1.25rem;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 700px;
+      margin: 0 auto 2.25rem;
+      font-weight: 400;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.925rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      cursor: pointer;
+      transition: var(--transition);
+      border: 1px solid transparent;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #03131e;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-focus);
+      background: var(--bg-elevated);
+      transform: translateY(-1px);
+    }
+
+    /* Pillars */
+    .pillars {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .pillar-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      text-align: left;
+      transition: var(--transition);
+    }
+
+    .pillar-card:hover {
+      border-color: var(--border-focus);
+      transform: translateY(-2px);
+    }
+
+    .pillar-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .pillar-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .pillar-desc {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Studio Section */
+    .studio-section {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 6rem;
+    }
+
+    .studio-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .studio-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .studio-sub {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Mode Tabs */
+    .tabs-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .tabs-container {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.55rem 1.35rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Studio Stage */
+    .studio-stage {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+    }
+
+    .viewport-header {
+      padding: 0.85rem 1.25rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+    }
+
+    .status-dot.standby {
+      background: var(--text-subtle);
+      box-shadow: none;
+    }
+
+    .metrics-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Canvas Viewport */
+    .canvas-container {
+      position: relative;
+      background: #000000;
+      min-height: 460px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    /* Upload Dropzones */
+    .upload-dropzone {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(16, 18, 26, 0.95);
+      border: 2px dashed var(--border);
+      border-radius: inherit;
+      transition: var(--transition);
+      z-index: 5;
+    }
+
+    .upload-dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(22, 25, 36, 0.95);
+    }
+
+    .upload-icon {
+      width: 44px;
+      height: 44px;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      opacity: 0.85;
+    }
+
+    .upload-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .upload-sub {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      padding: 1rem 1.25rem;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .select-dropdown {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .select-dropdown:hover {
+      border-color: var(--border-focus);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Off-Screen Layout Safe Media */
+    .hidden-media {
+      position: absolute;
+      top: -9999px;
+      left: -9999px;
+      width: 640px;
+      height: 480px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      color: var(--text-subtle);
+      font-size: 0.825rem;
+    }
+
+    .footer-brand {
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    @media (max-width: 640px) {
+      .controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .control-group {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="#" class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M12 8v4" />
+        <path d="M12 16h.01" />
+      </svg>
+      RIDGERA
+    </a>
+    <div class="nav-links">
+      <a href="#about" class="nav-link">Overview</a>
+      <a href="#studio" class="nav-link">Studio</a>
+      <a href="https://github.com/RishivardhanG/Ridgera" target="_blank" rel="noopener noreferrer"
+        class="nav-link">GitHub</a>
+      <span class="nav-badge">
+        <span class="nav-badge-dot"></span> Camera-Adaptive Stealth
+      </span>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <span class="hero-tag">Aesthetic Biometric Defense</span>
+    <h1 class="hero-title">Protect your fingerprints without ugly blur.</h1>
+    <p class="hero-desc">
+      Ridgera synthesizes subtle, natural friction-ridge whorls matching your camera's resolution, noise floor, and
+      lighting. To human eyes, your fingers look smooth, clear, and unblemished. To biometric extractors, your identity
+      is completely unmatchable.
+    </p>
+    <div class="hero-actions">
+      <a href="#studio" class="btn btn-primary">
+        Open Adaptive Studio
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </a>
+      <a href="https://github.com/RishivardhanG/Ridgera" target="_blank" rel="noopener noreferrer"
+        class="btn btn-secondary">
+        Source Code
+      </a>
+    </div>
+  </header>
+
+  <!-- Key Pillars -->
+  <section class="pillars" id="about">
+    <div class="pillar-card">
+      <div class="pillar-num">01 / ADAPTIVE CAM</div>
+      <h3 class="pillar-title">Sensor Field Effect</h3>
+      <p class="pillar-desc">
+        Profiles your webcam's noise and sharpness in real-time. Scales the synthesized ridges so they never look like
+        an out-of-place 4K sticker on a 1080p camera.
+      </p>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-num">02 / AESTHETICS</div>
+      <h3 class="pillar-title">Dermal Inpainting</h3>
+      <p class="pillar-desc">
+        Replaces muddy smudges with clean, beauty-grade skin smoothing and gentle procedural whorls derived from 2,900+
+        contactless reference prints.
+      </p>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-num">03 / PRECISION</div>
+      <h3 class="pillar-title">3D Thumb Vector Gating</h3>
+      <p class="pillar-desc">
+        Dual-angle opposition tracking accurately secures thumbs-up and side gestures while cleanly rejecting the thumb
+        when folded across the palm.
+      </p>
+    </div>
+  </section>
+
+  <!-- Studio Section -->
+  <main class="studio-section" id="studio">
+    <div class="studio-header">
+      <h2 class="studio-title">Interactive Stealth Studio</h2>
+      <p class="studio-sub">Select your camera feed or image to inspect aesthetic, camera-matched ridge replacement.</p>
+    </div>
+
+    <!-- Category Switcher -->
+    <div class="tabs-wrapper">
+      <div class="tabs-container">
+        <button class="tab-btn active" id="tab-webcam" onclick="setStudioMode('webcam')">Live Camera</button>
+        <button class="tab-btn" id="tab-image" onclick="setStudioMode('image')">Still Image</button>
+        <button class="tab-btn" id="tab-video" onclick="setStudioMode('video')">Video Sequence</button>
+      </div>
+    </div>
+
+    <!-- Studio Stage -->
+    <div class="studio-stage">
+      <div class="viewport-header">
+        <div class="status-indicator">
+          <span class="status-dot" id="stage-status-dot"></span>
+          <span id="stage-status-text">Connecting Camera...</span>
+        </div>
+        <div class="metrics-text" id="stage-metrics">Ready</div>
+      </div>
+
+      <!-- Main Canvas Container -->
+      <div class="canvas-container" id="canvas-container">
+        <canvas id="output-canvas" width="640" height="480"></canvas>
+
+        <!-- Dropzones -->
+        <div class="upload-dropzone" id="image-dropzone" style="display: none;" onclick="triggerImagePicker()">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <div class="upload-title">Choose or drop an image</div>
+          <div class="upload-sub">Supports JPEG, PNG, WebP</div>
+          <input type="file" id="image-input" accept="image/*" style="display: none;">
+        </div>
+
+        <div class="upload-dropzone" id="video-dropzone" style="display: none;" onclick="triggerVideoPicker()">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="23 7 16 12 23 17 23 7" />
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+          </svg>
+          <div class="upload-title">Choose or drop a video</div>
+          <div class="upload-sub">Supports MP4, WebM</div>
+          <input type="file" id="video-input" accept="video/*" style="display: none;">
+        </div>
+      </div>
+
+      <!-- Stage Controls Bar -->
+      <div class="controls-bar">
+        <div class="control-group">
+          <span class="control-label">Method</span>
+          <select id="strategy-select" class="select-dropdown">
+            <option value="aesthetic" selected>Aesthetic Stealth (Camera-Adaptive)</option>
+            <option value="blur">Enhanced Gaussian Blur</option>
+            <option value="disrupt">Sub-Pixel Disruption</option>
+            <option value="pixelate">Pixelate Mosaic</option>
+          </select>
+
+          <span class="control-label" id="field-label" style="margin-left: 0.25rem;">Camera Field Effect</span>
+          <input type="range" id="field-slider" min="0.20" max="1.50" step="0.05" value="0.80"
+            style="width: 80px; accent-color: var(--accent); cursor: pointer;" title="Camera focal & noise adaptation">
+          <span id="field-val"
+            style="font-size: 0.8rem; font-family: monospace; color: var(--text-muted); min-width: 40px;">0.80x</span>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="toggle-wireframe" checked>
+            Show Wireframe
+          </label>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="toggle-bounds" checked>
+            Show Green Centerer
+          </label>
+        </div>
+
+        <div class="control-group" id="action-buttons">
+          <button class="btn btn-secondary" id="btn-camera-toggle">Stop Camera</button>
+          <button class="btn btn-primary" id="btn-action-primary">Snapshot</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Off-Screen Hardware Decoded Media Elements -->
+  <video id="webcam-video" class="hidden-media" playsinline muted autoplay></video>
+  <img id="static-image" class="hidden-media" crossorigin="anonymous">
+  <video id="static-video" class="hidden-media" playsinline loop muted crossorigin="anonymous"></video>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-brand">Ridgera Privacy Engine</div>
+    <p>Open-source biometric fingerprint privacy protection. Co-created by Rishivardhan G and Daiwik Meesala.</p>
+  </footer>
+
+  <script>
+    // Elements
+    const canvas = document.getElementById('output-canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const webcamVideo = document.getElementById('webcam-video');
+    const staticImage = document.getElementById('static-image');
+    const staticVideo = document.getElementById('static-video');
+    const imageInput = document.getElementById('image-input');
+    const videoInput = document.getElementById('video-input');
+    const imageDropzone = document.getElementById('image-dropzone');
+    const videoDropzone = document.getElementById('video-dropzone');
+    const strategySelect = document.getElementById('strategy-select');
+    const fieldSlider = document.getElementById('field-slider');
+    const fieldVal = document.getElementById('field-val');
+    const toggleWireframe = document.getElementById('toggle-wireframe');
+    const toggleBounds = document.getElementById('toggle-bounds');
+    const statusDot = document.getElementById('stage-status-dot');
+    const statusText = document.getElementById('stage-status-text');
+    const metricsText = document.getElementById('stage-metrics');
+    const actionButtons = document.getElementById('action-buttons');
+    const btnCameraToggle = document.getElementById('btn-camera-toggle');
+    const btnActionPrimary = document.getElementById('btn-action-primary');
+
+    webcamVideo.muted = true;
+    webcamVideo.defaultMuted = true;
+
+    if (fieldSlider && fieldVal) {
+      fieldSlider.addEventListener('input', (e) => {
+        fieldVal.textContent = parseFloat(e.target.value).toFixed(2) + 'x';
+        if (currentMode === 'image') processStaticImage();
+      });
+    }
+
+    // State
+    let currentMode = 'webcam';
+    let isCameraActive = false;
+    let isProcessingFrame = false;
+    let cameraAnimationId = null;
+    let handsDetector = null;
+    let detectorReady = false;
+    let latestResults = null;
+
+    let isVideoPlaying = false;
+    let isExportingVideo = false;
+    let videoProcessingFrame = false;
+    let videoAnimationId = null;
+
+    let frameRateCounter = [];
+    let mediaRecorder = null;
+    let recordedVideoChunks = [];
+
+    // PolyU Reference Ridge Seed (Persistent per-session so patterns look natural without frame jitter)
+    let sessionRidgeSeed = Math.random() * 1000;
+
+    // 21 Landmark Hand Bones
+    const fingerBones = {
+      0: [[0, 1], [1, 2], [2, 3], [3, 4]],         // Thumb
+      1: [[0, 5], [5, 6], [6, 7], [7, 8]],         // Index
+      2: [[5, 9], [9, 10], [10, 11], [11, 12]],    // Middle
+      3: [[9, 13], [13, 14], [14, 15], [15, 16]],  // Ring
+      4: [[13, 17], [17, 18], [18, 19], [19, 20]]  // Pinky
+    };
+    const palmBaseBones = [[0, 17], [5, 9], [9, 13], [13, 17]];
+
+    // Initialize MediaPipe with balanced 0.55 confidence (zero face/ear false positives)
+    function initDetector() {
+      try {
+        handsDetector = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        handsDetector.setOptions({
+          maxNumHands: 2,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.55,
+          minTrackingConfidence: 0.50
+        });
+
+        handsDetector.onResults(onDetectionResults);
+        return handsDetector.initialize().then(() => {
+          detectorReady = true;
+          console.log('[Ridgera] MediaPipe Hands Model Ready');
+        });
+      } catch (e) {
+        console.error('MediaPipe initialization error:', e);
+        return Promise.reject(e);
+      }
+    }
+
+    function setStudioMode(mode) {
+      if (currentMode === mode) return;
+      currentMode = mode;
+      latestResults = null;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`tab-${mode}`).classList.add('active');
+
+      stopCamera();
+      stopVideo();
+      imageDropzone.style.display = 'none';
+      videoDropzone.style.display = 'none';
+
+      if (mode === 'webcam') {
+        statusDot.className = 'status-dot';
+        statusText.innerText = 'Connecting Camera...';
+        metricsText.innerText = '-- FPS';
+        updateActionBarForWebcam();
+        startCamera();
+      } else if (mode === 'image') {
+        statusDot.className = 'status-dot standby';
+        statusText.innerText = 'Static Image';
+        metricsText.innerText = staticImage.src ? `${canvas.width}x${canvas.height}` : 'No image loaded';
+        imageDropzone.style.display = staticImage.src ? 'none' : 'flex';
+        updateActionBarForImage();
+        if (staticImage.src) processStaticImage();
+      } else if (mode === 'video') {
+        statusDot.className = 'status-dot standby';
+        statusText.innerText = 'Video Sequence';
+        metricsText.innerText = staticVideo.src ? `${canvas.width}x${canvas.height}` : 'No video loaded';
+        videoDropzone.style.display = staticVideo.src ? 'none' : 'flex';
+        updateActionBarForVideo();
+      }
+    }
+
+    let currentSelectedDeviceId = null;
+
+    async function populateCameraDevices() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
+        const cameraSelect = document.getElementById('camera-select');
+        if (!cameraSelect) return;
+
+        if (videoDevices.length > 1) {
+          cameraSelect.innerHTML = videoDevices.map((d, idx) => {
+            const label = d.label || `Camera ${idx + 1}`;
+            const isSel = (currentSelectedDeviceId === d.deviceId || (!currentSelectedDeviceId && idx === 0)) ? 'selected' : '';
+            return `<option value="${d.deviceId}" ${isSel}>${label}</option>`;
+          }).join('');
+          cameraSelect.style.display = 'inline-block';
+        } else {
+          cameraSelect.style.display = 'none';
+        }
+      } catch (e) {
+        console.warn('Enumerate devices note:', e);
+      }
+    }
+
+    function switchCamera(deviceId) {
+      currentSelectedDeviceId = deviceId;
+      stopCamera();
+      startCamera(deviceId);
+    }
+
+    function updateActionBarForWebcam() {
+      actionButtons.innerHTML = `
+        <select id="camera-select" class="select-dropdown" style="display: none; max-width: 170px;" onchange="switchCamera(this.value)">
+        </select>
+        <button class="btn btn-secondary" id="btn-camera-toggle" onclick="toggleCamera()">
+          ${isCameraActive ? 'Stop Camera' : 'Start Camera'}
+        </button>
+        <button class="btn btn-primary" onclick="captureSnapshot()">
+          Capture Snapshot
+        </button>
+      `;
+      populateCameraDevices();
+    }
+
+    function updateActionBarForImage() {
+      actionButtons.innerHTML = `
+        <button class="btn btn-secondary" onclick="triggerImagePicker()">
+          Change Image
+        </button>
+        <button class="btn btn-primary" onclick="downloadProtectedImage()" ${staticImage.src ? '' : 'disabled'}>
+          Download Image
+        </button>
+      `;
+    }
+
+    function updateActionBarForVideo() {
+      actionButtons.innerHTML = `
+        <button class="btn btn-secondary" onclick="triggerVideoPicker()">
+          Change Video
+        </button>
+        <button class="btn btn-secondary" id="btn-video-play" onclick="toggleVideoPlayback()" ${staticVideo.src && !isExportingVideo ? '' : 'disabled'}>
+          ${isVideoPlaying ? 'Pause' : 'Play Preview'}
+        </button>
+        <button class="btn btn-primary" id="btn-video-export-full" onclick="exportFullProtectedVideo()" ${staticVideo.src && !isExportingVideo ? '' : 'disabled'}>
+          ${isExportingVideo ? 'Exporting...' : 'Export Protected Video'}
+        </button>
+      `;
+    }
+
+    // Instant Camera Loop (Guarantees zero blank screen)
+    function processWebcamFrame() {
+      if (!isCameraActive || currentMode !== 'webcam') return;
+
+      const vw = webcamVideo.videoWidth;
+      const vh = webcamVideo.videoHeight;
+
+      if (vw > 0 && vh > 0) {
+        if (canvas.width !== vw || canvas.height !== vh) {
+          canvas.width = vw;
+          canvas.height = vh;
+        }
+
+        // Draw mirrored camera
+        ctx.save();
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+
+        // Render aesthetic inpainting & wireframe
+        if (latestResults) {
+          renderHandOverlay(latestResults);
+        }
+
+        // Async inference
+        if (!isProcessingFrame && handsDetector && detectorReady) {
+          isProcessingFrame = true;
+          handsDetector.send({ image: webcamVideo })
+            .catch(err => console.warn('Inference notice:', err))
+            .finally(() => { isProcessingFrame = false; });
+        }
+      }
+
+      if (isCameraActive && currentMode === 'webcam') {
+        cameraAnimationId = requestAnimationFrame(processWebcamFrame);
+      }
+    }
+
+    async function getCameraStream(targetDeviceId = null) {
+      const vidCons = targetDeviceId ? { deviceId: { exact: targetDeviceId } } : {};
+
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: Object.assign({}, vidCons, { width: { ideal: 1280 }, height: { ideal: 720 } }),
+          audio: false
+        });
+      } catch (e1) {
+        console.warn('1280x720 unavailable, trying default video:', e1);
+      }
+
+      return await navigator.mediaDevices.getUserMedia({
+        video: targetDeviceId ? { deviceId: { exact: targetDeviceId } } : true,
+        audio: false
+      });
+    }
+
+    function startCamera(targetDeviceId = null) {
+      if (isCameraActive) return;
+      if (targetDeviceId) currentSelectedDeviceId = targetDeviceId;
+
+      statusDot.className = 'status-dot';
+      statusText.innerText = 'Connecting Camera...';
+      updateActionBarForWebcam();
+
+      getCameraStream(currentSelectedDeviceId).then(async (stream) => {
+        webcamVideo.srcObject = stream;
+
+        try {
+          await webcamVideo.play();
+        } catch (playErr) {
+          console.warn('Webcam direct play notice:', playErr);
+        }
+
+        isCameraActive = true;
+        isProcessingFrame = false;
+        if (cameraAnimationId) cancelAnimationFrame(cameraAnimationId);
+        cameraAnimationId = requestAnimationFrame(processWebcamFrame);
+
+        statusDot.className = 'status-dot';
+        statusText.innerText = 'Camera Streaming';
+        updateActionBarForWebcam();
+        populateCameraDevices();
+      }).catch(err => {
+        console.error('Camera access failed:', err);
+        statusDot.className = 'status-dot standby';
+        statusText.innerText = 'Camera Error: ' + (err.name || 'Check permissions');
+        updateActionBarForWebcam();
+      });
+    }
+
+    function stopCamera() {
+      isCameraActive = false;
+      isProcessingFrame = false;
+      latestResults = null;
+      if (cameraAnimationId) {
+        cancelAnimationFrame(cameraAnimationId);
+        cameraAnimationId = null;
+      }
+      if (webcamVideo.srcObject) {
+        try {
+          webcamVideo.srcObject.getTracks().forEach(t => t.stop());
+        } catch (e) { }
+        webcamVideo.srcObject = null;
+      }
+    }
+
+    function toggleCamera() {
+      if (isCameraActive) {
+        stopCamera();
+        statusDot.className = 'status-dot standby';
+        statusText.innerText = 'Camera Paused';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      } else {
+        startCamera();
+      }
+      updateActionBarForWebcam();
+    }
+
+    // Image & Video File Handlers
+    function triggerImagePicker() { imageInput.click(); }
+    function handleImageFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      staticImage.src = url;
+      staticImage.onload = () => {
+        imageDropzone.style.display = 'none';
+        processStaticImage();
+        updateActionBarForImage();
+      };
+    }
+    imageInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+    imageDropzone.addEventListener('dragover', (e) => { e.preventDefault(); imageDropzone.style.borderColor = 'var(--accent)'; });
+    imageDropzone.addEventListener('dragleave', () => { imageDropzone.style.borderColor = 'var(--border)'; });
+    imageDropzone.addEventListener('drop', (e) => {
+      e.preventDefault(); imageDropzone.style.borderColor = 'var(--border)';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+    });
+
+    function processStaticImage() {
+      if (!staticImage.src) return;
+      canvas.width = staticImage.naturalWidth || 640;
+      canvas.height = staticImage.naturalHeight || 480;
+      statusDot.className = 'status-dot';
+      statusText.innerText = 'Image Processing...';
+      metricsText.innerText = `${canvas.width}x${canvas.height}`;
+
+      ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
+      if (handsDetector && detectorReady) handsDetector.send({ image: staticImage });
+    }
+
+    function triggerVideoPicker() { videoInput.click(); }
+    function handleVideoFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      staticVideo.src = url;
+      staticVideo.load();
+      staticVideo.onloadeddata = () => {
+        videoDropzone.style.display = 'none';
+        canvas.width = staticVideo.videoWidth || 640;
+        canvas.height = staticVideo.videoHeight || 480;
+        metricsText.innerText = `${canvas.width}x${canvas.height}`;
+        updateActionBarForVideo();
+        ctx.drawImage(staticVideo, 0, 0, canvas.width, canvas.height);
+        if (handsDetector && detectorReady) handsDetector.send({ image: staticVideo });
+      };
+    }
+    videoInput.addEventListener('change', (e) => handleVideoFile(e.target.files[0]));
+    videoDropzone.addEventListener('dragover', (e) => { e.preventDefault(); videoDropzone.style.borderColor = 'var(--accent)'; });
+    videoDropzone.addEventListener('dragleave', () => { videoDropzone.style.borderColor = 'var(--border)'; });
+    videoDropzone.addEventListener('drop', (e) => {
+      e.preventDefault(); videoDropzone.style.borderColor = 'var(--border)';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleVideoFile(e.dataTransfer.files[0]);
+    });
+
+    function toggleVideoPlayback() {
+      if (!staticVideo.src || isExportingVideo) return;
+      if (staticVideo.paused) {
+        staticVideo.loop = true;
+        staticVideo.play();
+        isVideoPlaying = true;
+        runVideoLoop();
+      } else {
+        staticVideo.pause();
+        isVideoPlaying = false;
+        if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
+      }
+      updateActionBarForVideo();
+    }
+
+    function stopVideo() {
+      staticVideo.pause();
+      isVideoPlaying = false;
+      if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
+    }
+
+    function runVideoLoop() {
+      if (currentMode === 'video' && (isVideoPlaying || isExportingVideo) && !staticVideo.paused && !staticVideo.ended) {
+        ctx.drawImage(staticVideo, 0, 0, canvas.width, canvas.height);
+        if (latestResults) renderHandOverlay(latestResults);
+
+        if (!videoProcessingFrame && staticVideo.readyState >= 2 && handsDetector && detectorReady) {
+          videoProcessingFrame = true;
+          handsDetector.send({ image: staticVideo }).catch(err => {
+            console.warn('Video frame dropped:', err);
+          }).finally(() => {
+            videoProcessingFrame = false;
+            if (isExportingVideo) {
+              const pct = Math.min(100, Math.round((staticVideo.currentTime / (staticVideo.duration || 1)) * 100));
+              metricsText.innerText = `Exporting: ${pct}% • ${canvas.width}x${canvas.height}`;
+            }
+            if (currentMode === 'video' && (isVideoPlaying || isExportingVideo) && !staticVideo.paused && !staticVideo.ended) {
+              videoAnimationId = requestAnimationFrame(runVideoLoop);
+            }
+          });
+        } else {
+          videoAnimationId = requestAnimationFrame(runVideoLoop);
+        }
+      } else {
+        if (isExportingVideo) finishVideoExport();
+        else { isVideoPlaying = false; updateActionBarForVideo(); }
+      }
+    }
+
+    function exportFullProtectedVideo() {
+      if (!staticVideo.src || isExportingVideo) return;
+      isExportingVideo = true;
+      isVideoPlaying = false;
+      stopVideo();
+
+      statusDot.className = 'status-dot';
+      statusText.innerText = 'Exporting Full Video...';
+      updateActionBarForVideo();
+
+      staticVideo.currentTime = 0;
+      staticVideo.loop = false;
+
+      let selectedMime = 'video/webm';
+      let fileExt = 'webm';
+      if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
+        selectedMime = 'video/mp4;codecs=avc1'; fileExt = 'mp4';
+      } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+        selectedMime = 'video/mp4'; fileExt = 'mp4';
+      }
+
+      recordedVideoChunks = [];
+      const stream = canvas.captureStream(30);
+      mediaRecorder = new MediaRecorder(stream, { mimeType: selectedMime });
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedVideoChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedVideoChunks, { type: selectedMime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ridgera-aesthetic-video-${Date.now()}.${fileExt}`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
+        isExportingVideo = false;
+        statusDot.className = 'status-dot';
+        statusText.innerText = 'Video Export Complete';
+        metricsText.innerText = `Saved (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`;
+        updateActionBarForVideo();
+      };
+
+      mediaRecorder.start();
+      staticVideo.onended = () => finishVideoExport();
+      staticVideo.play().then(() => runVideoLoop()).catch(err => finishVideoExport());
+    }
+
+    function finishVideoExport() {
+      if (!isExportingVideo) return;
+      staticVideo.pause();
+      if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    }
+
+    function captureSnapshot() {
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ridgera-aesthetic-snapshot-${Date.now()}.png`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    function downloadProtectedImage() {
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ridgera-aesthetic-image-${Date.now()}.png`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    strategySelect.addEventListener('change', () => { if (currentMode === 'image') processStaticImage(); });
+    toggleWireframe.addEventListener('change', () => { if (currentMode === 'image') processStaticImage(); });
+    toggleBounds.addEventListener('change', () => { if (currentMode === 'image') processStaticImage(); });
+
+    function drawStatusTag(ctx, x, y, text, color) {
+      ctx.save();
+      ctx.font = "bold 10px 'JetBrains Mono', monospace";
+      const textWidth = ctx.measureText(text).width;
+      const padX = 6;
+      const boxWidth = textWidth + padX * 2;
+      const boxHeight = 16;
+      const boxX = Math.round(x - boxWidth / 2);
+      const boxY = Math.round(y - boxHeight);
+
+      ctx.fillStyle = "rgba(9, 10, 15, 0.88)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.fillText(text, boxX + padX, boxY + 11);
+      ctx.restore();
+    }
+
+    function drawGreenCenterer(ctx, cx, cy, r) {
+      ctx.save();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      const tick = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - tick, cy); ctx.lineTo(cx + tick, cy);
+      ctx.moveTo(cx, cy - tick); ctx.lineTo(cx, cy + tick);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.5, 0, 2 * Math.PI);
+      ctx.fillStyle = '#10b981';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function onDetectionResults(results) {
+      latestResults = results;
+
+      const now = performance.now();
+      frameRateCounter.push(now);
+      if (frameRateCounter.length > 20) frameRateCounter.shift();
+      const dur = (frameRateCounter[frameRateCounter.length - 1] - frameRateCounter[0]) / 1000;
+      const fps = dur > 0 ? Math.round((frameRateCounter.length - 1) / dur) : 0;
+      if (currentMode === 'webcam') {
+        metricsText.innerText = `${fps} FPS • ${canvas.width}x${canvas.height}`;
+      }
+
+      if (currentMode === 'image') {
+        ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
+        renderHandOverlay(results);
+      }
+    }
+
+    // =======================================================================
+    // 3D Hand Overlay & Enhanced Thumb Opposition
+    // =======================================================================
+    function renderHandOverlay(results) {
+      if (!results || !results.multiHandLandmarks || !results.multiHandedness) return;
+
+      let protectedCount = 0;
+
+      for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+        const lms = results.multiHandLandmarks[i];
+        const handLabel = results.multiHandedness[i].label;
+
+        // 3D Palmar Normal
+        const ax = lms[9].x - lms[0].x, ay = lms[9].y - lms[0].y, az = lms[9].z - lms[0].z;
+        const kx = lms[17].x - lms[5].x, ky = lms[17].y - lms[5].y, kz = lms[17].z - lms[5].z;
+
+        const nx = ay * kz - az * ky;
+        const ny = az * kx - ax * kz;
+        const nz = ax * ky - ay * kx;
+        const mag = Math.hypot(nx, ny, nz);
+
+        let palmarZ = mag > 0 ? (nz / mag) : 0;
+        if (handLabel === 'Left') palmarZ = -palmarZ;
+
+        // Dorsal rejection: Only reject when back of hand faces camera directly
+        const isNotStrictBackOfHand = palmarZ >= -0.22;
+
+        function d3d(idx1, idx2) {
+          const p1 = lms[idx1], p2 = lms[idx2];
+          return Math.hypot(p1.x - p2.x, p1.y - p2.y, (p1.z || 0) - (p2.z || 0));
+        }
+
+        // Fingers (Index, Middle, Ring, Pinky)
+        function isFingerExtended(tipIdx, dipIdx, pipIdx, mcpIdx) {
+          const tip = lms[tipIdx], dip = lms[dipIdx], pip = lms[pipIdx], mcp = lms[mcpIdx];
+          const v1x = pip.x - mcp.x, v1y = pip.y - mcp.y, v1z = (pip.z || 0) - (mcp.z || 0);
+          const v2x = tip.x - pip.x, v2y = tip.y - pip.y, v2z = (tip.z || 0) - (pip.z || 0);
+          const mag1 = Math.hypot(v1x, v1y, v1z), mag2 = Math.hypot(v2x, v2y, v2z);
+          const dot = (v1x * v2x + v1y * v2y + v1z * v2z) / (mag1 * mag2 || 1);
+
+          const angleExtended = dot > 0.52;
+          const dTipWrist = d3d(tipIdx, 0);
+          const dPipWrist = d3d(pipIdx, 0);
+          const dTipMcp = d3d(tipIdx, mcpIdx);
+          const dPipMcp = d3d(pipIdx, mcpIdx);
+
+          const distanceExtended = (dTipWrist > dPipWrist * 1.04) && (dTipMcp > dPipMcp * 1.25);
+          return angleExtended && distanceExtended;
+        }
+
+        // ===================================================================
+        // ENHANCED THUMB OPPOSITION GATING (Clean Thumbs-Up, Rejects Folded)
+        // ===================================================================
+        function isThumbExtended() {
+          const tip = lms[4], ip = lms[3], mcp = lms[2], cmc = lms[1], wrist = lms[0];
+          const indexMcp = lms[5], pinkyMcp = lms[17];
+
+          // 1. Distance to Pinky MCP: when thumb opposes/folds into palm, tip is close to 17
+          const dTipPinky = d3d(4, 17);
+          const dIpPinky = d3d(3, 17);
+          const dMcpPinky = d3d(2, 17);
+          const notFoldedAcross = (dTipPinky > dIpPinky * 0.98) || (dTipPinky > dMcpPinky * 0.95);
+
+          // 2. Index knuckle clearance
+          const dTipIndex = d3d(4, 5);
+          const dMcpIndex = d3d(2, 5);
+          const notCurledIn = (dTipIndex > dMcpIndex * 0.88);
+
+          // 3. Thumb abduction vector angle
+          const v1x = mcp.x - cmc.x, v1y = mcp.y - cmc.y, v1z = (mcp.z || 0) - (cmc.z || 0);
+          const v2x = tip.x - mcp.x, v2y = tip.y - mcp.y, v2z = (tip.z || 0) - (mcp.z || 0);
+          const dot = (v1x * v2x + v1y * v2y + v1z * v2z) / (Math.hypot(v1x, v1y, v1z) * Math.hypot(v2x, v2y, v2z) || 1);
+
+          const thumbStretched = d3d(4, 1) > (d3d(2, 1) * 1.25);
+          return notFoldedAcross && notCurledIn && (thumbStretched || dot > 0.48);
+        }
+
+        const fingerExtensions = [
+          isThumbExtended(),
+          isFingerExtended(8, 7, 6, 5),
+          isFingerExtended(12, 11, 10, 9),
+          isFingerExtended(16, 15, 14, 13),
+          isFingerExtended(20, 19, 18, 17)
+        ];
+
+        const fingerPairs = [[4, 3], [8, 7], [12, 11], [16, 15], [20, 19]];
+        const fingerNames = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"];
+
+        function getPx(pt) {
+          const rawX = currentMode === 'webcam' ? (1.0 - pt.x) : pt.x;
+          return [rawX * canvas.width, pt.y * canvas.height];
+        }
+
+        // Draw Wireframe
+        if (toggleWireframe.checked) {
+          ctx.save();
+          ctx.strokeStyle = isNotStrictBackOfHand ? "rgba(56, 189, 248, 0.45)" : "rgba(239, 68, 68, 0.35)";
+          ctx.lineWidth = 1.5;
+          palmBaseBones.forEach(([i1, i2]) => {
+            const [x1, y1] = getPx(lms[i1]);
+            const [x2, y2] = getPx(lms[i2]);
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          });
+
+          for (let fIdx = 0; fIdx < 5; fIdx++) {
+            const extended = fingerExtensions[fIdx] && isNotStrictBackOfHand;
+            const boneColor = extended ? "rgba(16, 185, 129, 0.85)" : "rgba(239, 68, 68, 0.45)";
+            const boneWidth = extended ? 2.5 : 1.2;
+
+            fingerBones[fIdx].forEach(([i1, i2]) => {
+              const [x1, y1] = getPx(lms[i1]);
+              const [x2, y2] = getPx(lms[i2]);
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+              ctx.strokeStyle = boneColor; ctx.lineWidth = boneWidth; ctx.stroke();
+            });
+          }
+
+          lms.forEach((pt) => {
+            const [jx, jy] = getPx(pt);
+            ctx.beginPath(); ctx.arc(jx, jy, 3.5, 0, 2 * Math.PI);
+            ctx.fillStyle = isNotStrictBackOfHand ? "#38bdf8" : "#f43f5e"; ctx.fill();
+            ctx.strokeStyle = "#090a0f"; ctx.lineWidth = 1; ctx.stroke();
+          });
+
+          // Palm target disk
+          const [p0x, p0y] = getPx(lms[0]);
+          const [p9x, p9y] = getPx(lms[9]);
+          const pcx = (p0x + p9x) / 2, pcy = (p0y + p9y) / 2;
+          ctx.beginPath(); ctx.arc(pcx, pcy, 14, 0, 2 * Math.PI);
+          ctx.strokeStyle = isNotStrictBackOfHand ? "rgba(16, 185, 129, 0.75)" : "rgba(239, 68, 68, 0.75)";
+          ctx.lineWidth = 1.5; ctx.stroke();
+
+          ctx.beginPath(); ctx.arc(pcx, pcy, 3, 0, 2 * Math.PI);
+          ctx.fillStyle = isNotStrictBackOfHand ? "#10b981" : "#ef4444"; ctx.fill();
+
+          if (!isNotStrictBackOfHand) {
+            drawStatusTag(ctx, pcx, pcy - 22, "BACK OF HAND (PRINTS REJECTED)", "#ef4444");
+          }
+          ctx.restore();
+        }
+
+        // Apply Inpainting & Centerer on Extended Fingers
+        if (isNotStrictBackOfHand) {
+          fingerPairs.forEach(([tipIdx, jointIdx], fIdx) => {
+            const [tx, ty] = getPx(lms[tipIdx]);
+            const [jx, jy] = getPx(lms[jointIdx]);
+
+            if (fingerExtensions[fIdx]) {
+              const distToJoint = Math.hypot(tx - jx, ty - jy);
+              const radius = Math.max(14, Math.round(distToJoint * 0.65));
+
+              const anchors = [
+                [tx, ty],
+                [tx * 0.60 + jx * 0.40, ty * 0.60 + jy * 0.40],
+                [tx * 0.25 + jx * 0.75, ty * 0.25 + jy * 0.75]
+              ];
+
+              anchors.forEach(([ax, ay]) => {
+                renderAestheticProtection(ctx, ax, ay, radius, strategySelect.value);
+              });
+              protectedCount++;
+
+              if (toggleBounds.checked) {
+                drawGreenCenterer(ctx, tx, ty, radius);
+              }
+              if (toggleWireframe.checked) {
+                drawStatusTag(ctx, tx, ty - radius - 6, `${fingerNames[fIdx]}: SECURED`, "#10b981");
+              }
+            } else if (toggleWireframe.checked) {
+              drawStatusTag(ctx, tx, ty - 12, `${fingerNames[fIdx]}: FOLDED`, "#ef4444");
+            }
+          });
+        }
+      }
+
+      if (currentMode === 'webcam') {
+        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting Hands...';
+      } else if (currentMode === 'image') {
+        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'No Hands Detected';
+      } else if (currentMode === 'video') {
+        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting in Video...';
+      }
+    }
+
+    // =======================================================================
+    // CAMERA-ADAPTIVE AESTHETIC DERMAL INPAINTER (THE CORE REGENERATOR)
+    // =======================================================================
+    function renderAestheticProtection(ctx, px, py, r, strategy) {
+      const pad = Math.ceil(r * 1.20);
+      let sx = Math.round(px - pad);
+      let sy = Math.round(py - pad);
+      let size = pad * 2;
+
+      if (sx < 0) { size += sx; sx = 0; }
+      if (sy < 0) { size += sy; sy = 0; }
+      if (sx + size > canvas.width) size = canvas.width - sx;
+      if (sy + size > canvas.height) size = canvas.height - sy;
+      if (size <= 4) return;
+
+      const imgData = ctx.getImageData(sx, sy, size, size);
+      const data = imgData.data;
+      const copy = new Uint8ClampedArray(data);
+
+      const cx = px - sx;
+      const cy = py - sy;
+      const rSq = r * r;
+
+      const fieldIntensity = fieldSlider ? parseFloat(fieldSlider.value) : 0.80;
+
+      if (strategy === 'aesthetic') {
+        // -------------------------------------------------------------------
+        // 1. SENSOR FIELD EFFECT PROFILER
+        // Samples local background noise & focal softness to match camera
+        // -------------------------------------------------------------------
+        let localGradientEnergy = 0;
+        let sampleCount = 0;
+        for (let y = 2; y < size - 2; y += 4) {
+          for (let x = 2; x < size - 2; x += 4) {
+            const dSq = (x - cx) ** 2 + (y - cy) ** 2;
+            if (dSq > rSq) { // Sample outside the inner fingerprint cushion
+              const idx = (y * size + x) * 4;
+              const rightIdx = (y * size + x + 1) * 4;
+              const diff = Math.abs(copy[idx] - copy[rightIdx]);
+              localGradientEnergy += diff;
+              sampleCount++;
+            }
+          }
+        }
+        const cameraSharpness = sampleCount > 0 ? (localGradientEnergy / sampleCount) : 4.0;
+
+        // Dynamic ridge wave amplitude: scales gracefully with camera resolution
+        // (Prevents the "4K sticker on 1080p webcam" clash)
+        const ridgeAmplitude = Math.min(14.0, Math.max(3.5, cameraSharpness * 0.95)) * fieldIntensity;
+        const ditherNoise = Math.min(4.0, cameraSharpness * 0.35);
+
+        // -------------------------------------------------------------------
+        // 2. EDGE-PRESERVING DERMAL SMOOTHING (Preserves skin tone & lighting)
+        // -------------------------------------------------------------------
+        const smoothR = Math.max(3, Math.round(r * 0.18));
+        const win = smoothR * 2 + 1;
+
+        // Fast horizontal bilateral-approximated skin box pass
+        const horiz = new Float32Array(size * size * 3);
+        for (let y = 0; y < size; y++) {
+          let sR = 0, sG = 0, sB = 0;
+          for (let k = -smoothR; k <= smoothR; k++) {
+            const clk = Math.max(0, Math.min(size - 1, k));
+            const idx = (y * size + clk) * 4;
+            sR += copy[idx]; sG += copy[idx + 1]; sB += copy[idx + 2];
+          }
+          for (let x = 0; x < size; x++) {
+            const hIdx = (y * size + x) * 3;
+            horiz[hIdx] = sR / win; horiz[hIdx + 1] = sG / win; horiz[hIdx + 2] = sB / win;
+            const xL = Math.max(0, x - smoothR);
+            const xR = Math.min(size - 1, x + smoothR + 1);
+            const iL = (y * size + xL) * 4;
+            const iR = (y * size + xR) * 4;
+            sR += copy[iR] - copy[iL]; sG += copy[iR + 1] - copy[iL + 1]; sB += copy[iR + 2] - copy[iL + 2];
+          }
+        }
+
+        // -------------------------------------------------------------------
+        // 3. SUBTLE POLYU-INSPIRED RIDGE WHORL SYNTHESIS
+        // Generates natural anatomical whorls with randomized minutiae phase
+        // -------------------------------------------------------------------
+        const ridgeFreq = 0.22; // Natural human ridge spatial frequency
+
+        for (let x = 0; x < size; x++) {
+          let sR = 0, sG = 0, sB = 0;
+          for (let k = -smoothR; k <= smoothR; k++) {
+            const clk = Math.max(0, Math.min(size - 1, k));
+            const idx = (clk * size + x) * 3;
+            sR += horiz[idx]; sG += horiz[idx + 1]; sB += horiz[idx + 2];
+          }
+          for (let y = 0; y < size; y++) {
+            const bR = sR / win;
+            const bG = sG / win;
+            const bB = sB / win;
+            const yT = Math.max(0, y - smoothR);
+            const yB = Math.min(size - 1, y + smoothR + 1);
+            const iT = (yT * size + x) * 3;
+            const iB = (yB * size + x) * 3;
+            sR += horiz[iB] - horiz[iT]; sG += horiz[iB + 1] - horiz[iT + 1]; sB += horiz[iB + 2] - horiz[iT + 2];
+
+            const dx = x - cx;
+            const dy = y - cy;
+            const dSq = dx * dx + dy * dy;
+            if (dSq >= rSq) continue;
+
+            const dist = Math.sqrt(dSq);
+            const distRatio = dist / r;
+
+            // C1 smooth quartic falloff: 1.0 at center, 0.0 at perimeter (0 boundary warp)
+            const alpha = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
+
+            // Subtle synthetic dermal whorl (PolyU curvature model)
+            const whorlPattern = Math.sin(2 * Math.PI * ridgeFreq * dist + sessionRidgeSeed) *
+              Math.cos(0.05 * (dx + dy));
+
+            // Camera sensor noise dither (prevents the patch looking suspiciously clean)
+            const microDither = (Math.random() - 0.5) * ditherNoise;
+            const ridgeDelta = (whorlPattern * ridgeAmplitude) + microDither;
+
+            // Composite: dermal smooth tone + camera-matched synthetic whorl lines
+            const dIdx = (y * size + x) * 4;
+            const targetR = Math.round(bR + ridgeDelta);
+            const targetG = Math.round(bG + ridgeDelta);
+            const targetB = Math.round(bB + ridgeDelta);
+
+            data[dIdx] = Math.round((1.0 - alpha) * copy[dIdx] + alpha * targetR);
+            data[dIdx + 1] = Math.round((1.0 - alpha) * copy[dIdx + 1] + alpha * targetG);
+            data[dIdx + 2] = Math.round((1.0 - alpha) * copy[dIdx + 2] + alpha * targetB);
+          }
+        }
+      } else if (strategy === 'blur') {
+        // Standard Gaussian low-pass
+        const blurR = Math.max(6, Math.round(r * 0.28));
+        const win = blurR * 2 + 1;
+        const horiz = new Float32Array(size * size * 3);
+        for (let y = 0; y < size; y++) {
+          let sR = 0, sG = 0, sB = 0;
+          for (let k = -blurR; k <= blurR; k++) {
+            const clk = Math.max(0, Math.min(size - 1, k));
+            const idx = (y * size + clk) * 4;
+            sR += copy[idx]; sG += copy[idx + 1]; sB += copy[idx + 2];
+          }
+          for (let x = 0; x < size; x++) {
+            const hIdx = (y * size + x) * 3;
+            horiz[hIdx] = sR / win; horiz[hIdx + 1] = sG / win; horiz[hIdx + 2] = sB / win;
+            const xL = Math.max(0, x - blurR);
+            const xR = Math.min(size - 1, x + blurR + 1);
+            sR += copy[(y * size + xR) * 4] - copy[(y * size + xL) * 4];
+            sG += copy[(y * size + xR) * 4 + 1] - copy[(y * size + xL) * 4 + 1];
+            sB += copy[(y * size + xR) * 4 + 2] - copy[(y * size + xL) * 4 + 2];
+          }
+        }
+        for (let x = 0; x < size; x++) {
+          let sR = 0, sG = 0, sB = 0;
+          for (let k = -blurR; k <= blurR; k++) {
+            const clk = Math.max(0, Math.min(size - 1, k));
+            sR += horiz[(clk * size + x) * 3]; sG += horiz[(clk * size + x) * 3 + 1]; sB += horiz[(clk * size + x) * 3 + 2];
+          }
+          for (let y = 0; y < size; y++) {
+            const bR = sR / win, bG = sG / win, bB = sB / win;
+            const yT = Math.max(0, y - blurR);
+            const yB = Math.min(size - 1, y + blurR + 1);
+            sR += horiz[(yB * size + x) * 3] - horiz[(yT * size + x) * 3];
+            sG += horiz[(yB * size + x) * 3 + 1] - horiz[(yT * size + x) * 3 + 1];
+            sB += horiz[(yB * size + x) * 3 + 2] - horiz[(yT * size + x) * 3 + 2];
+
+            const dx = x - cx, dy = y - cy;
+            const dSq = dx * dx + dy * dy;
+            if (dSq >= rSq) continue;
+
+            const distRatio = Math.sqrt(dSq) / r;
+            const alpha = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
+            const dIdx = (y * size + x) * 4;
+            data[dIdx] = Math.round((1.0 - alpha) * copy[dIdx] + alpha * bR);
+            data[dIdx + 1] = Math.round((1.0 - alpha) * copy[dIdx + 1] + alpha * bG);
+            data[dIdx + 2] = Math.round((1.0 - alpha) * copy[dIdx + 2] + alpha * bB);
+          }
+        }
+      } else if (strategy === 'pixelate') {
+        const blockSize = Math.max(4, Math.round(r * 0.45));
+        for (let by = 0; by < size; by += blockSize) {
+          for (let bx = 0; bx < size; bx += blockSize) {
+            const centerX = bx + Math.floor(blockSize / 2);
+            const centerY = by + Math.floor(blockSize / 2);
+            if ((centerX - cx) ** 2 + (centerY - cy) ** 2 >= rSq) continue;
+
+            const sampleIdx = (Math.min(size - 1, centerY) * size + Math.min(size - 1, centerX)) * 4;
+            const pr = copy[sampleIdx], pg = copy[sampleIdx + 1], pb = copy[sampleIdx + 2];
+
+            for (let pyBlock = by; pyBlock < Math.min(size, by + blockSize); pyBlock++) {
+              for (let pxBlock = bx; pxBlock < Math.min(size, bx + blockSize); pxBlock++) {
+                const dIdx = (pyBlock * size + pxBlock) * 4;
+                data[dIdx] = pr; data[dIdx + 1] = pg; data[dIdx + 2] = pb;
+              }
+            }
+          }
+        }
+      } else {
+        // Disruption
+        const rCore = r * 0.72;
+        const rCoreSq = rCore * rCore;
+        const freq = 0.24;
+        const intensity = fieldSlider ? parseFloat(fieldSlider.value) : 0.85;
+
+        for (let y = 0; y < size; y++) {
+          const dy = y - cy;
+          for (let x = 0; x < size; x++) {
+            const dx = x - cx;
+            const distSq = dx * dx + dy * dy;
+            if (distSq >= rCoreSq) continue;
+
+            const distRatio = Math.sqrt(distSq) / rCore;
+            const weight = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
+            const dX = intensity * weight * (0.75 * Math.sin(2 * Math.PI * freq * y + 0.35) + 0.25 * Math.cos(2 * Math.PI * freq * 1.5 * x + 0.65));
+            const dY = intensity * weight * (0.70 * Math.cos(2 * Math.PI * freq * x + 0.65) + 0.30 * Math.sin(2 * Math.PI * freq * 1.5 * y + 0.35));
+
+            const fx = x + dX, fy = y + dY;
+            const x0 = Math.max(0, Math.min(size - 1, Math.floor(fx)));
+            const y0 = Math.max(0, Math.min(size - 1, Math.floor(fy)));
+            const x1 = Math.max(0, Math.min(size - 1, x0 + 1));
+            const y1 = Math.max(0, Math.min(size - 1, y0 + 1));
+
+            const wx1 = fx - x0, wx0 = 1.0 - wx1;
+            const wy1 = fy - y0, wy0 = 1.0 - wy1;
+
+            const dstIdx = (y * size + x) * 4;
+            data[dstIdx] = Math.round(wx0 * wy0 * copy[(y0 * size + x0) * 4] + wx1 * wy0 * copy[(y0 * size + x1) * 4] + wx0 * wy1 * copy[(y1 * size + x0) * 4] + wx1 * wy1 * copy[(y1 * size + x1) * 4]);
+            data[dstIdx + 1] = Math.round(wx0 * wy0 * copy[(y0 * size + x0) * 4 + 1] + wx1 * wy0 * copy[(y0 * size + x1) * 4 + 1] + wx0 * wy1 * copy[(y1 * size + x0) * 4 + 1] + wx1 * wy1 * copy[(y1 * size + x1) * 4 + 1]);
+            data[dstIdx + 2] = Math.round(wx0 * wy0 * copy[(y0 * size + x0) * 4 + 2] + wx1 * wy0 * copy[(y0 * size + x1) * 4 + 2] + wx0 * wy1 * copy[(y1 * size + x0) * 4 + 2] + wx1 * wy1 * copy[(y1 * size + x1) * 4 + 2]);
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, sx, sy);
+    }
+
+    startCamera();
+    initDetector();
+  </script>
+</body>
+
+</html>

@@ -96,6 +96,10 @@ web/node_modules/
 web/.next/
 web/out/
 web/.env*.local
+web_next/node_modules/
+web_next/.next/
+web_next/out/
+web_next/.env*.local
 
 # Agent Customizations & Skills (Local Only)
 .agents/
