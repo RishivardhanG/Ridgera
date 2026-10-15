@@ -36,8 +36,8 @@ This document provides a concise, high-level overview of project completion stat
   - Robust image I/O with format validation, non-destructive output guarantees, and standalone CLI `ridgera protect-image`. Verified across 9 image processing tests.
 - [x] **T5 — Video File Processing** (`COMPLETE`)
   - Frame-by-frame MP4 video pipeline with metadata extraction, progress telemetry, corrupt frame resilience, and standalone CLI `ridgera protect-video`. Verified across 9 video processing tests.
-- [x] **T5.1 — Professional Minimalist Web Studio** (`COMPLETE`)
-  - Clean, minimalist web studio with working sections categorizing live camera, still image (drag-and-drop), and video processing with client-side export and zero telemetry. All 55 test suite checks passing.
+- [x] **T5.1 — Professional Next.js Web Studio & Privacy Portal** (`STACK INITIALIZED`)
+  - Modern web application initialized with Next.js 16 (App Router), TypeScript, Turbopack, and vanilla CSS design tokens in `web/`. Verified `npm run build` compiles with 0 errors. Legacy prototype archived in `docs/archive/web_index_legacy.html`. All 55 core test suite checks passing.
 
 ### Phase 3: Empirical Evaluation & Benchmarking (Automated Complete)
 - [x] **T6 — Detection & Protection Evaluation** (`COMPLETE`)

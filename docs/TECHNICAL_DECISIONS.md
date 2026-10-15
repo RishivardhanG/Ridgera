@@ -431,3 +431,42 @@ The generative ridge synthesizer (TD-10) must produce output that is indistingui
 - T15: Verify that Fourier analysis of synthetic vs. real skin regions produces statistically equivalent noise power spectra (`p > 0.05`, Kolmogorov–Smirnov test).
 - T16: Benchmark MTF estimation latency on Windows (RTX 3060) and CPU-only targets.
 - T15: Adversarial "is this real?" classifier trained on JPEG-compressed frames must score the synthetic regions as real at `≥ 92%` rate.
+
+---
+
+## TD-12 — Next.js 16 App Router for Web Studio & Biometric Privacy Portal
+
+**Status:** `[DECIDED]`  
+**Date:** 2026-10-15  
+**Decided by:** Rishivardhan G (Project Owner) & Antigravity IDE  
+
+### Context
+
+The initial Phase 2 web studio was implemented as a single-file static HTML/JS document (`web/index.html`). As the user interface expands to include advanced privacy feature controls, interactive file upload pipelines, real-time performance analytics, documentation, and customizable theme settings, a modern component-driven web framework is required.
+
+### Options Considered
+
+| Option | Pros | Cons |
+|--------|------|------|
+| Single-file static HTML/JS | Simple, zero build step | Unmaintainable at scale; hard to build multi-page features |
+| Vite + React SPA | Fast dev server, client-only | Lacks SSR/SSG for marketing pages, SEO, and structured API routing |
+| **Next.js 16 (App Router + Turbopack)** | Server Components, TypeScript type safety, static export capability, zero-telemetry client-side processing | Requires Node.js build step |
+
+### Selected Approach
+
+**Next.js 16 with TypeScript and App Router in `web/`**:
+- Client-side biometric processing remains strictly 100% in-browser (zero cloud transmission, maintaining core privacy invariant).
+- Component-driven modular architecture for Studio, Settings, Visualizers, and Documentation.
+- Legacy prototype preserved at `docs/archive/web_index_legacy.html`.
+
+### Reasons
+
+- Provides professional, production-grade architecture for the web studio.
+- Native TypeScript integration matches the strict typing standards of Ridgera.
+- Fast Turbopack bundler enables rapid iteration on complex WebGL/Canvas pipelines.
+
+### Validation Required
+
+- `cd web && npm run build` compiles with 0 errors.
+- Zero network requests for image/video processing (100% client-side compute preserved).
+

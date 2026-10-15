@@ -91,7 +91,14 @@ samples/output/
 local_test_output/
 tests/*.mp4
 
+# Node & Next.js Web App
+web/node_modules/
+web/.next/
+web/out/
+web/.env*.local
+
 # Agent Customizations & Skills (Local Only)
 .agents/
+
 
 
