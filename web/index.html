@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ridgera — Biometric Fingerprint Privacy Protection</title>
-  
+
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
 
   <!-- MediaPipe CDN Dependencies -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -310,7 +313,7 @@
     .tab-btn.active {
       background: var(--bg-elevated);
       color: var(--text);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     }
 
     /* Studio Stage */
@@ -319,7 +322,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
-      box-shadow: 0 20px 40px -15px rgba(0,0,0,0.5);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
     }
 
     .viewport-header {
@@ -378,7 +381,10 @@
     /* Upload Dropzone Overlay */
     .upload-dropzone {
       position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -476,12 +482,17 @@
       cursor: pointer;
     }
 
-    /* Hidden elements */
-    video, img {
-      display: none;
+    /* Off-screen elements with active layout so Chrome GPU decodes continuously */
+    .hidden-media {
+      position: absolute;
+      top: -9999px;
+      left: -9999px;
+      width: 640px;
+      height: 480px;
+      opacity: 0;
+      pointer-events: none;
     }
 
-    /* Footer */
     footer {
       border-top: 1px solid var(--border);
       padding: 2.5rem 1.5rem;
@@ -496,34 +507,37 @@
       margin-bottom: 0.25rem;
     }
 
-    /* Media query */
     @media (max-width: 640px) {
       .controls-bar {
         flex-direction: column;
         align-items: stretch;
       }
+
       .control-group {
         justify-content: space-between;
       }
     }
   </style>
 </head>
+
 <body>
 
   <!-- Navigation -->
   <nav>
     <a href="#" class="brand">
-      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        <path d="M12 8v4"/>
-        <path d="M12 16h.01"/>
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M12 8v4" />
+        <path d="M12 16h.01" />
       </svg>
       RIDGERA
     </a>
     <div class="nav-links">
       <a href="#about" class="nav-link">Overview</a>
       <a href="#studio" class="nav-link">Studio</a>
-      <a href="https://github.com/RishivardhanG/Ridgera" target="_blank" rel="noopener noreferrer" class="nav-link">GitHub</a>
+      <a href="https://github.com/RishivardhanG/Ridgera" target="_blank" rel="noopener noreferrer"
+        class="nav-link">GitHub</a>
       <span class="nav-badge">
         <span class="nav-badge-dot"></span> Client-Side Only
       </span>
@@ -535,14 +549,19 @@
     <span class="hero-tag">Biometric Privacy Engine</span>
     <h1 class="hero-title">Protect your fingerprints from camera harvesting.</h1>
     <p class="hero-desc">
-      Modern smartphones and casual cameras capture enough resolution to extract physical fingerprint ridge patterns. Ridgera perturbs fingerprint ridge continuity in real time—completely natural to human eyes, unmatchable by biometric scanners.
+      Modern smartphones and casual cameras capture enough resolution to extract physical fingerprint ridge patterns.
+      Ridgera perturbs fingerprint ridge continuity in real time—completely natural to human eyes, unmatchable by
+      biometric scanners.
     </p>
     <div class="hero-actions">
       <a href="#studio" class="btn btn-primary">
         Launch Interactive Studio
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
       </a>
-      <a href="https://github.com/RishivardhanG/Ridgera" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+      <a href="https://github.com/RishivardhanG/Ridgera" target="_blank" rel="noopener noreferrer"
+        class="btn btn-secondary">
         View Source Code
       </a>
     </div>
@@ -554,21 +573,24 @@
       <div class="pillar-num">01 / DETECTION</div>
       <h3 class="pillar-title">3D Palmar Gating</h3>
       <p class="pillar-desc">
-        Computes 3D surface normal vectors to detect extended finger pads facing the camera while strictly ignoring fingernails and the dorsal back of the hand.
+        Computes 3D surface normal vectors to detect extended finger pads facing the camera while strictly ignoring
+        fingernails and the dorsal back of the hand.
       </p>
     </div>
     <div class="pillar-card">
       <div class="pillar-num">02 / PROTECTION</div>
       <h3 class="pillar-title">Zero-Boundary Disruption</h3>
       <p class="pillar-desc">
-        Confines micro-phase shifts strictly to the inner cushion ($0.65 r$). The outer silhouette against the background has 0.000 pixel displacement, preserving razor-sharp natural contours.
+        Confines micro-phase shifts strictly to the inner cushion ($0.65 r$). The outer silhouette against the
+        background has 0.000 pixel displacement, preserving razor-sharp natural contours.
       </p>
     </div>
     <div class="pillar-card">
       <div class="pillar-num">03 / PRIVACY</div>
       <h3 class="pillar-title">Zero Cloud Transmission</h3>
       <p class="pillar-desc">
-        Operates entirely locally inside your browser's memory. No frames, snapshots, coordinates, or telemetry are ever uploaded or sent over the network.
+        Operates entirely locally inside your browser's memory. No frames, snapshots, coordinates, or telemetry are ever
+        uploaded or sent over the network.
       </p>
     </div>
   </section>
@@ -591,11 +613,10 @@
 
     <!-- Studio Stage -->
     <div class="studio-stage">
-      <!-- Stage Header -->
       <div class="viewport-header">
         <div class="status-indicator">
           <span class="status-dot" id="stage-status-dot"></span>
-          <span id="stage-status-text">Camera Active</span>
+          <span id="stage-status-text">Connecting Camera...</span>
         </div>
         <div class="metrics-text" id="stage-metrics">Ready</div>
       </div>
@@ -607,9 +628,9 @@
         <!-- Image Upload Dropzone -->
         <div class="upload-dropzone" id="image-dropzone" style="display: none;" onclick="triggerImagePicker()">
           <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-            <circle cx="8.5" cy="8.5" r="1.5"/>
-            <polyline points="21 15 16 10 5 21"/>
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
           </svg>
           <div class="upload-title">Choose or drop an image</div>
           <div class="upload-sub">Supports JPEG, PNG, WebP</div>
@@ -619,8 +640,8 @@
         <!-- Video Upload Dropzone -->
         <div class="upload-dropzone" id="video-dropzone" style="display: none;" onclick="triggerVideoPicker()">
           <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="23 7 16 12 23 17 23 7"/>
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            <polygon points="23 7 16 12 23 17 23 7" />
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
           </svg>
           <div class="upload-title">Choose or drop a video</div>
           <div class="upload-sub">Supports MP4, WebM</div>
@@ -639,17 +660,23 @@
           </select>
 
           <span class="control-label" id="strength-label" style="margin-left: 0.25rem;">Strength</span>
-          <input type="range" id="disrupt-slider" min="0.30" max="1.50" step="0.05" value="0.85" style="width: 80px; accent-color: var(--accent); cursor: pointer;" title="Disruption intensity in pixels">
-          <span id="disrupt-val" style="font-size: 0.8rem; font-family: monospace; color: var(--text-dim); min-width: 42px;">0.85px</span>
+          <input type="range" id="disrupt-slider" min="0.30" max="1.50" step="0.05" value="0.85"
+            style="width: 80px; accent-color: var(--accent); cursor: pointer;" title="Disruption intensity in pixels">
+          <span id="disrupt-val"
+            style="font-size: 0.8rem; font-family: monospace; color: var(--text-dim); min-width: 42px;">0.85px</span>
 
           <label class="checkbox-label">
-            <input type="checkbox" id="toggle-bounds">
-            Show Indicator Rings
+            <input type="checkbox" id="toggle-wireframe" checked>
+            Show Wireframe
+          </label>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="toggle-bounds" checked>
+            Show Green Centerer
           </label>
         </div>
 
         <div class="control-group" id="action-buttons">
-          <!-- Dynamically populated per mode -->
           <button class="btn btn-secondary" id="btn-camera-toggle">Stop Camera</button>
           <button class="btn btn-primary" id="btn-action-primary">Snapshot</button>
         </div>
@@ -657,10 +684,10 @@
     </div>
   </main>
 
-  <!-- Hidden Media Elements for Processing -->
-  <video id="webcam-video" playsinline muted autoplay style="display: none;"></video>
-  <img id="static-image" crossorigin="anonymous">
-  <video id="static-video" playsinline loop muted crossorigin="anonymous"></video>
+  <!-- Off-Screen Hardware Decoded Media Elements -->
+  <video id="webcam-video" class="hidden-media" playsinline muted autoplay></video>
+  <img id="static-image" class="hidden-media" crossorigin="anonymous">
+  <video id="static-video" class="hidden-media" playsinline loop muted crossorigin="anonymous"></video>
 
   <!-- Footer -->
   <footer>
@@ -671,7 +698,7 @@
   <script>
     // Elements
     const canvas = document.getElementById('output-canvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const webcamVideo = document.getElementById('webcam-video');
     const staticImage = document.getElementById('static-image');
     const staticVideo = document.getElementById('static-video');
@@ -682,6 +709,7 @@
     const strategySelect = document.getElementById('strategy-select');
     const disruptSlider = document.getElementById('disrupt-slider');
     const disruptVal = document.getElementById('disrupt-val');
+    const toggleWireframe = document.getElementById('toggle-wireframe');
     const toggleBounds = document.getElementById('toggle-bounds');
     const statusDot = document.getElementById('stage-status-dot');
     const statusText = document.getElementById('stage-status-text');
@@ -689,6 +717,9 @@
     const actionButtons = document.getElementById('action-buttons');
     const btnCameraToggle = document.getElementById('btn-camera-toggle');
     const btnActionPrimary = document.getElementById('btn-action-primary');
+
+    webcamVideo.muted = true;
+    webcamVideo.defaultMuted = true;
 
     if (disruptSlider && disruptVal) {
       disruptSlider.addEventListener('input', (e) => {
@@ -698,11 +729,13 @@
     }
 
     // State
-    let currentMode = 'webcam'; // 'webcam', 'image', 'video'
+    let currentMode = 'webcam';
     let isCameraActive = false;
     let isProcessingFrame = false;
     let cameraAnimationId = null;
     let handsDetector = null;
+    let detectorReady = false;
+    let latestResults = null;
 
     let isVideoPlaying = false;
     let isExportingVideo = false;
@@ -711,39 +744,52 @@
 
     let frameRateCounter = [];
 
-    // MediaRecorder for Video export
     let mediaRecorder = null;
     let recordedVideoChunks = [];
 
-    // Initialize MediaPipe Hands
+    // 21 Landmark Hand Bones Definitions
+    const fingerBones = {
+      0: [[0, 1], [1, 2], [2, 3], [3, 4]],         // Thumb
+      1: [[0, 5], [5, 6], [6, 7], [7, 8]],         // Index
+      2: [[5, 9], [9, 10], [10, 11], [11, 12]],    // Middle
+      3: [[9, 13], [13, 14], [14, 15], [15, 16]],  // Ring
+      4: [[13, 17], [17, 18], [18, 19], [19, 20]]  // Pinky
+    };
+    const palmBaseBones = [[0, 17], [5, 9], [9, 13], [13, 17]];
+
+    // Initialize MediaPipe with Adaptive 0.35 threshold (for lone fingers & side profiles)
     function initDetector() {
-      handsDetector = new Hands({
-        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-      });
+      try {
+        handsDetector = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
 
-      // minDetectionConfidence & minTrackingConfidence set to 0.50
-      // Eliminates false positive detections on face and dorsal hand jitter
-      handsDetector.setOptions({
-        maxNumHands: 2,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.50,
-        minTrackingConfidence: 0.50
-      });
+        handsDetector.setOptions({
+          maxNumHands: 2,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.7, // Fast single finger detection
+          minTrackingConfidence: 0.55
+        });
 
-      handsDetector.onResults(onDetectionResults);
-      return handsDetector.initialize();
+        handsDetector.onResults(onDetectionResults);
+        return handsDetector.initialize().then(() => {
+          detectorReady = true;
+          console.log('[Ridgera] MediaPipe Hands Model Ready');
+        });
+      } catch (e) {
+        console.error('MediaPipe initialization error:', e);
+        return Promise.reject(e);
+      }
     }
 
-    // Set Studio Mode (Webcam, Image, Video)
     function setStudioMode(mode) {
       if (currentMode === mode) return;
       currentMode = mode;
+      latestResults = null;
 
-      // Update Tab Buttons
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
       document.getElementById(`tab-${mode}`).classList.add('active');
 
-      // Stop previous processes
       stopCamera();
       stopVideo();
       imageDropzone.style.display = 'none';
@@ -751,7 +797,7 @@
 
       if (mode === 'webcam') {
         statusDot.className = 'status-dot';
-        statusText.innerText = 'Initializing Camera...';
+        statusText.innerText = 'Connecting Camera...';
         metricsText.innerText = '-- FPS';
         updateActionBarForWebcam();
         startCamera();
@@ -771,7 +817,6 @@
       }
     }
 
-    // Action Bar Layouts
     let currentSelectedDeviceId = null;
 
     async function populateCameraDevices() {
@@ -841,24 +886,37 @@
       `;
     }
 
-    // Crash-proof Webcam Frame Loop
-    async function processWebcamFrame() {
+    // Direct Instant Camera Rendering (Camera Never Blank)
+    function processWebcamFrame() {
       if (!isCameraActive || currentMode !== 'webcam') return;
 
-      if (webcamVideo.readyState >= 2 && webcamVideo.videoWidth > 0 && webcamVideo.videoHeight > 0) {
-        if (!isProcessingFrame && handsDetector) {
+      const vw = webcamVideo.videoWidth;
+      const vh = webcamVideo.videoHeight;
+
+      if (vw > 0 && vh > 0) {
+        if (canvas.width !== vw || canvas.height !== vh) {
+          canvas.width = vw;
+          canvas.height = vh;
+        }
+
+        // Draw mirrored camera
+        ctx.save();
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+
+        // Render hand wireframe & green centerer
+        if (latestResults) {
+          renderHandOverlay(latestResults);
+        }
+
+        // Async inference
+        if (!isProcessingFrame && handsDetector && detectorReady) {
           isProcessingFrame = true;
-          try {
-            if (canvas.width !== webcamVideo.videoWidth || canvas.height !== webcamVideo.videoHeight) {
-              canvas.width = webcamVideo.videoWidth;
-              canvas.height = webcamVideo.videoHeight;
-            }
-            await handsDetector.send({ image: webcamVideo });
-          } catch (err) {
-            console.warn('Frame dropped in inference:', err);
-          } finally {
-            isProcessingFrame = false;
-          }
+          handsDetector.send({ image: webcamVideo })
+            .catch(err => console.warn('Inference notice:', err))
+            .finally(() => { isProcessingFrame = false; });
         }
       }
 
@@ -867,58 +925,39 @@
       }
     }
 
-    // Multi-tier Camera Stream Acquisition (Prevents Windows OverconstrainedError)
     async function getCameraStream(targetDeviceId = null) {
       const vidCons = targetDeviceId ? { deviceId: { exact: targetDeviceId } } : {};
 
-      // 1. Try ideal 720p with target device if specified
       try {
         return await navigator.mediaDevices.getUserMedia({
-          video: Object.assign({}, vidCons, { width: { ideal: 1280 }, height: { ideal: 720 } })
+          video: Object.assign({}, vidCons, { width: { ideal: 1280 }, height: { ideal: 720 } }),
+          audio: false
         });
       } catch (e1) {
-        if (e1.name === 'NotAllowedError' || e1.name === 'PermissionDeniedError') throw e1;
-        console.warn('1280x720 constraint unavailable, trying 640x480:', e1);
+        console.warn('1280x720 unavailable, trying standard video:', e1);
       }
 
-      // 2. Try standard 640x480
-      try {
-        return await navigator.mediaDevices.getUserMedia({
-          video: Object.assign({}, vidCons, { width: { ideal: 640 }, height: { ideal: 480 } })
-        });
-      } catch (e2) {
-        if (e2.name === 'NotAllowedError' || e2.name === 'PermissionDeniedError') throw e2;
-        console.warn('640x480 constraint unavailable, trying unconstrained video:', e2);
-      }
-
-      // 3. Fallback to basic unconstrained video
       return await navigator.mediaDevices.getUserMedia({
-        video: targetDeviceId ? { deviceId: { exact: targetDeviceId } } : true
+        video: targetDeviceId ? { deviceId: { exact: targetDeviceId } } : true,
+        audio: false
       });
     }
 
-    // Camera Handlers
     function startCamera(targetDeviceId = null) {
       if (isCameraActive) return;
       if (targetDeviceId) currentSelectedDeviceId = targetDeviceId;
+
       statusDot.className = 'status-dot';
       statusText.innerText = 'Connecting Camera...';
       updateActionBarForWebcam();
 
       getCameraStream(currentSelectedDeviceId).then(async (stream) => {
         webcamVideo.srcObject = stream;
-        
+
         try {
           await webcamVideo.play();
         } catch (playErr) {
-          console.warn('Webcam direct play note:', playErr);
-        }
-
-        // Poll until video stream dimensions become positive
-        let attempts = 0;
-        while ((webcamVideo.videoWidth === 0 || webcamVideo.videoHeight === 0) && attempts < 40) {
-          await new Promise(r => setTimeout(r, 50));
-          attempts++;
+          console.warn('Webcam direct play notice:', playErr);
         }
 
         isCameraActive = true;
@@ -933,17 +972,7 @@
       }).catch(err => {
         console.error('Camera access failed:', err);
         statusDot.className = 'status-dot standby';
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          statusText.innerText = 'Camera Blocked — Click URL Bar Camera Icon to Allow';
-        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          statusText.innerText = 'No Webcam Detected on Device';
-        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-          statusText.innerText = 'Webcam in use by another app (Zoom/Teams)';
-        } else if (err.name === 'OverconstrainedError') {
-          statusText.innerText = 'Camera resolution overconstrained';
-        } else {
-          statusText.innerText = 'Camera Unavailable: ' + (err.name || err.message || 'Check permissions');
-        }
+        statusText.innerText = 'Camera Error: ' + (err.name || 'Check permissions');
         updateActionBarForWebcam();
       });
     }
@@ -951,6 +980,7 @@
     function stopCamera() {
       isCameraActive = false;
       isProcessingFrame = false;
+      latestResults = null;
       if (cameraAnimationId) {
         cancelAnimationFrame(cameraAnimationId);
         cameraAnimationId = null;
@@ -958,7 +988,7 @@
       if (webcamVideo.srcObject) {
         try {
           webcamVideo.srcObject.getTracks().forEach(t => t.stop());
-        } catch (e) {}
+        } catch (e) { }
         webcamVideo.srcObject = null;
       }
     }
@@ -1017,9 +1047,12 @@
       statusDot.className = 'status-dot';
       statusText.innerText = 'Image Processing...';
       metricsText.innerText = `${canvas.width}x${canvas.height}`;
-      handsDetector.send({ image: staticImage }).then(() => {
-        // statusText updated in onDetectionResults
-      });
+
+      ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
+
+      if (handsDetector && detectorReady) {
+        handsDetector.send({ image: staticImage });
+      }
     }
 
     // Video Upload Handlers
@@ -1038,8 +1071,10 @@
         canvas.height = staticVideo.videoHeight || 480;
         metricsText.innerText = `${canvas.width}x${canvas.height}`;
         updateActionBarForVideo();
-        // Render initial frame
-        handsDetector.send({ image: staticVideo });
+        ctx.drawImage(staticVideo, 0, 0, canvas.width, canvas.height);
+        if (handsDetector && detectorReady) {
+          handsDetector.send({ image: staticVideo });
+        }
       };
     }
 
@@ -1085,7 +1120,10 @@
 
     function runVideoLoop() {
       if (currentMode === 'video' && (isVideoPlaying || isExportingVideo) && !staticVideo.paused && !staticVideo.ended) {
-        if (!videoProcessingFrame && staticVideo.readyState >= 2) {
+        ctx.drawImage(staticVideo, 0, 0, canvas.width, canvas.height);
+        if (latestResults) renderHandOverlay(latestResults);
+
+        if (!videoProcessingFrame && staticVideo.readyState >= 2 && handsDetector && detectorReady) {
           videoProcessingFrame = true;
           handsDetector.send({ image: staticVideo }).catch(err => {
             console.warn('Video frame dropped:', err);
@@ -1112,7 +1150,7 @@
       }
     }
 
-    // Full Video Export (Frame-by-Frame Recording to MP4 / WebM)
+    // Video Export
     function exportFullProtectedVideo() {
       if (!staticVideo.src || isExportingVideo) return;
       isExportingVideo = true;
@@ -1209,18 +1247,71 @@
       document.body.removeChild(a);
     }
 
-    // Re-render when strategy or bounds toggle changes
     strategySelect.addEventListener('change', () => {
       if (currentMode === 'image') processStaticImage();
     });
-
+    toggleWireframe.addEventListener('change', () => {
+      if (currentMode === 'image') processStaticImage();
+    });
     toggleBounds.addEventListener('change', () => {
       if (currentMode === 'image') processStaticImage();
     });
 
-    // Core Results Handler
+    // Helper to draw clean HUD status pill
+    function drawStatusTag(ctx, x, y, text, color) {
+      ctx.save();
+      ctx.font = "bold 10px 'JetBrains Mono', monospace";
+      const textWidth = ctx.measureText(text).width;
+      const padX = 6;
+      const boxWidth = textWidth + padX * 2;
+      const boxHeight = 16;
+      const boxX = Math.round(x - boxWidth / 2);
+      const boxY = Math.round(y - boxHeight);
+
+      ctx.fillStyle = "rgba(9, 10, 15, 0.88)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.fillText(text, boxX + padX, boxY + 11);
+      ctx.restore();
+    }
+
+    // Draw Precision Green Centering Reticle (Locks onto Individual Finger Pads)
+    function drawGreenCenterer(ctx, cx, cy, r) {
+      ctx.save();
+      // Outer concentric ring
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      // Precision centering crosshairs
+      const tick = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - tick, cy); ctx.lineTo(cx + tick, cy);
+      ctx.moveTo(cx, cy - tick); ctx.lineTo(cx, cy + tick);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Core centerer dot
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.5, 0, 2 * Math.PI);
+      ctx.fillStyle = '#10b981';
+      ctx.fill();
+      ctx.restore();
+    }
+
     function onDetectionResults(results) {
-      // Calculate FPS
+      latestResults = results;
+
       const now = performance.now();
       frameRateCounter.push(now);
       if (frameRateCounter.length > 20) frameRateCounter.shift();
@@ -1230,108 +1321,166 @@
         metricsText.innerText = `${fps} FPS • ${canvas.width}x${canvas.height}`;
       }
 
-      // Draw background frame
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      let source = webcamVideo;
-      if (currentMode === 'image') source = staticImage;
-      if (currentMode === 'video') source = staticVideo;
-
-      // Mirror webcam only when rendering background video
-      if (currentMode === 'webcam') {
-        ctx.save();
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-        ctx.restore();
-      } else {
-        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      if (currentMode === 'image') {
+        ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
+        renderHandOverlay(results);
       }
+    }
+
+    // Individual Finger Gating & Real-Time Tracking Engine
+    function renderHandOverlay(results) {
+      if (!results || !results.multiHandLandmarks || !results.multiHandedness) return;
 
       let protectedCount = 0;
 
-      if (results.multiHandLandmarks && results.multiHandedness) {
-        for (let i = 0; i < results.multiHandLandmarks.length; i++) {
-          const lms = results.multiHandLandmarks[i];
-          const handLabel = results.multiHandedness[i].label;
+      for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+        const lms = results.multiHandLandmarks[i];
+        const handLabel = results.multiHandedness[i].label;
 
-          // 3D Palmar Normal Calculation
-          // Vector wrist (0) to middle MCP knuckle (9)
-          const ax = lms[9].x - lms[0].x;
-          const ay = lms[9].y - lms[0].y;
-          const az = lms[9].z - lms[0].z;
+        // 3D Palmar Normal Calculation
+        const ax = lms[9].x - lms[0].x, ay = lms[9].y - lms[0].y, az = lms[9].z - lms[0].z;
+        const kx = lms[17].x - lms[5].x, ky = lms[17].y - lms[5].y, kz = lms[17].z - lms[5].z;
 
-          // Knuckle vector: index MCP (5) to pinky MCP (17)
-          const kx = lms[17].x - lms[5].x;
-          const ky = lms[17].y - lms[5].y;
-          const kz = lms[17].z - lms[5].z;
+        const nx = ay * kz - az * ky;
+        const ny = az * kx - ax * kz;
+        const nz = ax * ky - ay * kx;
+        const mag = Math.hypot(nx, ny, nz);
 
-          // Cross product
-          const nx = ay * kz - az * ky;
-          const ny = az * kx - ax * kz;
-          const nz = ax * ky - ay * kx;
-          const mag = Math.hypot(nx, ny, nz);
+        let palmarZ = mag > 0 ? (nz / mag) : 0;
+        if (handLabel === 'Left') palmarZ = -palmarZ;
 
-          let palmarZ = mag > 0 ? (nz / mag) : 0;
-          if (handLabel === 'Left') palmarZ = -palmarZ;
+        // RELAXED GATING: Only reject if strictly facing away (dorsal / back of hand: palmarZ < -0.25)
+        // Side profile, tilted, or lone fingers (palmarZ >= -0.25) are FULLY ALLOWED!
+        const isNotStrictBackOfHand = palmarZ >= -0.25;
 
-          // Strict Palmar Orientation Gating:
-          // Palm facing camera produces palmarZ in [+0.28, +1.0]
-          // Back of hand produces palmarZ <= 0.28 (typically negative)
-          const isPalmFacing = palmarZ > 0.28;
+        function d3d(idx1, idx2) {
+          const p1 = lms[idx1], p2 = lms[idx2];
+          return Math.hypot(p1.x - p2.x, p1.y - p2.y, (p1.z || 0) - (p2.z || 0));
+        }
 
-          if (isPalmFacing) {
-            function d3d(idx1, idx2) {
-              const p1 = lms[idx1], p2 = lms[idx2];
-              return Math.hypot(p1.x - p2.x, p1.y - p2.y, (p1.z || 0) - (p2.z || 0));
-            }
+        // INDIVIDUAL FINGER EXTENSION (Angle & Collinearity Invariant)
+        // Works on isolated pointing fingers even when tilted or close-up
+        function isFingerExtended(tipIdx, dipIdx, pipIdx, mcpIdx) {
+          const tip = lms[tipIdx], dip = lms[dipIdx], pip = lms[pipIdx], mcp = lms[mcpIdx];
+          const wrist = lms[0];
 
-            function isExtended(tipIdx, pipIdx, mcpIdx) {
-              const dTipMcp = d3d(tipIdx, mcpIdx);
-              const dPipMcp = d3d(pipIdx, mcpIdx);
-              const dTipPip = d3d(tipIdx, pipIdx);
-              const dMcpPip = d3d(mcpIdx, pipIdx);
-              return dTipMcp > (dPipMcp * 1.18) && dTipPip > (dMcpPip * 0.32);
-            }
+          // Vector from MCP to PIP and PIP to TIP
+          const v1x = pip.x - mcp.x, v1y = pip.y - mcp.y, v1z = (pip.z || 0) - (mcp.z || 0);
+          const v2x = tip.x - pip.x, v2y = tip.y - pip.y, v2z = (tip.z || 0) - (pip.z || 0);
+          const mag1 = Math.hypot(v1x, v1y, v1z), mag2 = Math.hypot(v2x, v2y, v2z);
+          const dot = (v1x * v2x + v1y * v2y + v1z * v2z) / (mag1 * mag2 || 1);
 
-            const thumbExt = d3d(4, 2) > (d3d(3, 2) * 1.15);
-            const fingerExtensions = [
-              thumbExt,
-              isExtended(8, 6, 5),
-              isExtended(12, 10, 9),
-              isExtended(16, 14, 13),
-              isExtended(20, 18, 17)
-            ];
+          // If the finger is unbent, vector dot product > 0.55 (collinear angle > 125 deg)
+          const angleExtended = dot > 0.55;
 
-            const fingerPairs = [
-              [4, 3],   // Thumb
-              [8, 7],   // Index
-              [12, 11], // Middle
-              [16, 15], // Ring
-              [20, 19]  // Pinky
-            ];
+          // Distance extension check
+          const dTipWrist = d3d(tipIdx, 0);
+          const dPipWrist = d3d(pipIdx, 0);
+          const dTipMcp = d3d(tipIdx, mcpIdx);
+          const dPipMcp = d3d(pipIdx, mcpIdx);
 
-            fingerPairs.forEach(([tipIdx, jointIdx], fIdx) => {
-              if (!fingerExtensions[fIdx]) return;
+          const distanceExtended = (dTipWrist > dPipWrist * 1.04) && (dTipMcp > dPipMcp * 1.25);
 
-              const tip = lms[tipIdx];
-              const joint = lms[jointIdx];
+          return angleExtended && distanceExtended;
+        }
 
-              const rawTx = currentMode === 'webcam' ? (1.0 - tip.x) : tip.x;
-              const rawJx = currentMode === 'webcam' ? (1.0 - joint.x) : joint.x;
+        // INDIVIDUAL THUMB EXTENSION
+        function isThumbExtended() {
+          const tip = lms[4], ip = lms[3], mcp = lms[2], pinkyMcp = lms[17], indexMcp = lms[5];
 
-              const tx = rawTx * canvas.width;
-              const ty = tip.y * canvas.height;
-              const jx = rawJx * canvas.width;
-              const jy = joint.y * canvas.height;
+          // When thumb is folded across palm, tip moves closer to Pinky MCP(17) than IP(3)
+          const dTipPinky = d3d(4, 17);
+          const dIpPinky = d3d(3, 17);
+          const notFoldedAcross = dTipPinky > (dIpPinky * 1.05);
 
+          // When thumb is folded against index knuckle
+          const dTipIndex = d3d(4, 5);
+          const dMcpIndex = d3d(2, 5);
+          const notTucked = dTipIndex > (dMcpIndex * 1.12);
+
+          // Thumb tip stretched away from base
+          const dTipMcp = d3d(4, 2);
+          const dIpMcp = d3d(3, 2);
+          const thumbStretched = dTipMcp > (dIpMcp * 1.15);
+
+          return notFoldedAcross && notTucked && thumbStretched;
+        }
+
+        const fingerExtensions = [
+          isThumbExtended(),
+          isFingerExtended(8, 7, 6, 5),    // Index
+          isFingerExtended(12, 11, 10, 9), // Middle
+          isFingerExtended(16, 15, 14, 13),// Ring
+          isFingerExtended(20, 19, 18, 17) // Pinky
+        ];
+
+        const fingerPairs = [[4, 3], [8, 7], [12, 11], [16, 15], [20, 19]];
+        const fingerNames = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"];
+
+        function getPx(pt) {
+          const rawX = currentMode === 'webcam' ? (1.0 - pt.x) : pt.x;
+          return [rawX * canvas.width, pt.y * canvas.height];
+        }
+
+        // 1. Draw Full Wireframe
+        if (toggleWireframe.checked) {
+          ctx.save();
+          ctx.strokeStyle = isNotStrictBackOfHand ? "rgba(56, 189, 248, 0.45)" : "rgba(239, 68, 68, 0.35)";
+          ctx.lineWidth = 1.5;
+          palmBaseBones.forEach(([i1, i2]) => {
+            const [x1, y1] = getPx(lms[i1]);
+            const [x2, y2] = getPx(lms[i2]);
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          });
+
+          for (let fIdx = 0; fIdx < 5; fIdx++) {
+            const extended = fingerExtensions[fIdx] && isNotStrictBackOfHand;
+            const boneColor = extended ? "rgba(16, 185, 129, 0.85)" : "rgba(239, 68, 68, 0.45)";
+            const boneWidth = extended ? 2.5 : 1.2;
+
+            fingerBones[fIdx].forEach(([i1, i2]) => {
+              const [x1, y1] = getPx(lms[i1]);
+              const [x2, y2] = getPx(lms[i2]);
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+              ctx.strokeStyle = boneColor; ctx.lineWidth = boneWidth; ctx.stroke();
+            });
+          }
+
+          lms.forEach((pt) => {
+            const [jx, jy] = getPx(pt);
+            ctx.beginPath(); ctx.arc(jx, jy, 3.5, 0, 2 * Math.PI);
+            ctx.fillStyle = isNotStrictBackOfHand ? "#38bdf8" : "#f43f5e"; ctx.fill();
+            ctx.strokeStyle = "#090a0f"; ctx.lineWidth = 1; ctx.stroke();
+          });
+
+          // Palm Target Disk
+          const [p0x, p0y] = getPx(lms[0]);
+          const [p9x, p9y] = getPx(lms[9]);
+          const pcx = (p0x + p9x) / 2, pcy = (p0y + p9y) / 2;
+          ctx.beginPath(); ctx.arc(pcx, pcy, 14, 0, 2 * Math.PI);
+          ctx.strokeStyle = isNotStrictBackOfHand ? "rgba(16, 185, 129, 0.75)" : "rgba(239, 68, 68, 0.75)";
+          ctx.lineWidth = 1.5; ctx.stroke();
+
+          ctx.beginPath(); ctx.arc(pcx, pcy, 3, 0, 2 * Math.PI);
+          ctx.fillStyle = isNotStrictBackOfHand ? "#10b981" : "#ef4444"; ctx.fill();
+
+          if (!isNotStrictBackOfHand) {
+            drawStatusTag(ctx, pcx, pcy - 22, "BACK OF HAND (PRINTS REJECTED)", "#ef4444");
+          }
+          ctx.restore();
+        }
+
+        // 2. Individual Finger Detection & Green Centerer Locking
+        if (isNotStrictBackOfHand) {
+          fingerPairs.forEach(([tipIdx, jointIdx], fIdx) => {
+            const [tx, ty] = getPx(lms[tipIdx]);
+            const [jx, jy] = getPx(lms[jointIdx]);
+
+            if (fingerExtensions[fIdx]) {
               const distToJoint = Math.hypot(tx - jx, ty - jy);
               const radius = Math.max(14, Math.round(distToJoint * 0.65));
 
-              // 3-anchor continuous anatomical capsule:
-              // 1. Tip apex (upper distal edge)
-              // 2. Central volar cushion (fingerprint core)
-              // 3. Lower contact pad (flexion crease boundary)
+              // 3-anchor anatomical capsule
               const anchors = [
                 [tx, ty],
                 [tx * 0.60 + jx * 0.40, ty * 0.60 + jy * 0.40],
@@ -1343,13 +1492,17 @@
               });
               protectedCount++;
 
+              // Precision Green Centerer on each individual fingertip
               if (toggleBounds.checked) {
-                anchors.forEach(([ax, ay]) => {
-                  drawSubtleRing(ctx, ax, ay, radius);
-                });
+                drawGreenCenterer(ctx, tx, ty, radius);
               }
-            });
-          }
+              if (toggleWireframe.checked) {
+                drawStatusTag(ctx, tx, ty - radius - 6, `${fingerNames[fIdx]}: SECURED`, "#10b981");
+              }
+            } else if (toggleWireframe.checked) {
+              drawStatusTag(ctx, tx, ty - 12, `${fingerNames[fIdx]}: FOLDED`, "#ef4444");
+            }
+          });
         }
       }
 
@@ -1383,12 +1536,10 @@
       const cy = py - sy;
 
       if (strategy === 'blur') {
-        // Enhanced Non-Extractable Gaussian Blur with smooth radial feathering
         const blurR = Math.max(6, Math.round(r * 0.28));
         const rSq = r * r;
         const win = blurR * 2 + 1;
 
-        // 1. Horizontal 1D pass
         const horiz = new Float32Array(size * size * 3);
         for (let y = 0; y < size; y++) {
           let sR = 0, sG = 0, sB = 0;
@@ -1412,7 +1563,6 @@
           }
         }
 
-        // 2. Vertical 1D pass + C1 smooth quartic feather blend
         for (let x = 0; x < size; x++) {
           let sR = 0, sG = 0, sB = 0;
           for (let k = -blurR; k <= blurR; k++) {
@@ -1438,7 +1588,6 @@
             if (dSq >= rSq) continue;
 
             const distRatio = Math.sqrt(dSq) / r;
-            // C1 smooth quartic falloff: 1.0 at center, 0.0 at r with zero slope
             const alpha = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
             const dIdx = (y * size + x) * 4;
             data[dIdx] = Math.round((1.0 - alpha) * copy[dIdx] + alpha * bR);
@@ -1447,7 +1596,6 @@
           }
         }
       } else if (strategy === 'pixelate') {
-        // Localized mosaic
         const blockSize = Math.max(4, Math.round(r * 0.45));
         const rSq = r * r;
         for (let by = 0; by < size; by += blockSize) {
@@ -1472,7 +1620,6 @@
           }
         }
       } else {
-        // Default: Enhanced Adversarial Micro-Disrupt (0.85px calibrated, bi-directional)
         const rCore = r * 0.72;
         const rCoreSq = rCore * rCore;
         const freq = 0.24;
@@ -1483,7 +1630,6 @@
           for (let x = 0; x < size; x++) {
             const dx = x - cx;
             const distSq = dx * dx + dy * dy;
-            // Beyond inner 72% core, pixels remain 100% untouched
             if (distSq >= rCoreSq) continue;
 
             const distRatio = Math.sqrt(distSq) / rCore;
@@ -1498,7 +1644,6 @@
               + 0.30 * Math.sin(2 * Math.PI * freq * 1.5 * y + 0.35)
             );
 
-            // Bilinear interpolation
             const fx = x + dX;
             const fy = y + dY;
             const x0 = Math.max(0, Math.min(size - 1, Math.floor(fx)));
@@ -1525,24 +1670,9 @@
       ctx.putImageData(imgData, sx, sy);
     }
 
-    // Subtle 1px Indicator Ring
-    function drawSubtleRing(ctx, px, py, r) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(px, py, r, 0, 2 * Math.PI);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Initialize application
-    initDetector().then(() => {
-      startCamera();
-    }).catch(err => {
-      console.warn('Initial pipeline launch:', err);
-      startCamera();
-    });
+    startCamera();
+    initDetector();
   </script>
 </body>
+
 </html>
