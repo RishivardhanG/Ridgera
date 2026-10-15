@@ -19,8 +19,13 @@ class RidgeScrambler:
 
     def _get_replacer(self):
         if self._replacer is None:
-            from ridgera.protection.ai.ridge_replacer import SyntheticRidgeReplacer
-            self._replacer = SyntheticRidgeReplacer()
+            try:
+                from ridgera.protection.ai.ridge_replacer import SyntheticRidgeReplacer
+                self._replacer = SyntheticRidgeReplacer()
+            except (ImportError, RuntimeError, FileNotFoundError) as e:
+                raise RuntimeError(
+                    f"AI Ridge Replacement requires onnxruntime-gpu/torch and weights: {e}"
+                )
         return self._replacer
 
     def scramble(

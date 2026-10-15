@@ -1,14 +1,34 @@
-"""Conventional OpenCV-based finger and fingertip detection module."""
+"""Ridgera detection module exports."""
 
-from typing import List, Optional, Tuple
-import numpy as np
-
-from ridgera.config import DetectionConfig
 from ridgera.detection.fingertip_locator import FingertipLocator
 from ridgera.detection.hand_detector import HandDetector
 from ridgera.detection.skin_segmentor import SkinSegmentor
 from ridgera.detection.types import FingertipRegion, HandContour
 
+try:
+    from ridgera.detection.mediapipe_detector import HAS_MEDIAPIPE, MediaPipeDetector
+except (ImportError, RuntimeError):
+    HAS_MEDIAPIPE = False
+    MediaPipeDetector = None
+
+try:
+    from ridgera.detection.yolo_detector import YOLOStandaloneDetector
+    HAS_YOLO = True
+except (ImportError, RuntimeError):
+    HAS_YOLO = False
+    YOLOStandaloneDetector = None
+
+__all__ = [
+    "FingertipLocator",
+    "FingertipRegion",
+    "HAS_MEDIAPIPE",
+    "HAS_YOLO",
+    "HandContour",
+    "HandDetector",
+    "MediaPipeDetector",
+    "SkinSegmentor",
+    "YOLOStandaloneDetector",
+]
 
 class FingertipDetector:
     """Unified detector coordinating skin segmentation, hand detection, and fingertip localization."""
