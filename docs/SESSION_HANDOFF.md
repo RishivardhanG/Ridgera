@@ -63,23 +63,34 @@ python scripts/launch_web_console.py
 # Opens http://127.0.0.1:8765/web/index.html in your default browser
 ```
 
-### 4. Run Next.js Web App (Modern Stack kept aside)
+### 4. Run Ridgera 3D WebGL Experience (ridgera-web)
 ```powershell
-cd web_next
+cd ridgera-web
 npm run dev
 # Opens http://localhost:3000 in your browser
+npm run build # Verifies static Turbopack production build
+npm run lint  # Verifies strict architectural ESLint boundary rules
 ```
 
 ---
 
 ## Architecture of Web Directories
 
+- `ridgera-web/` — **Awwwards-Grade 3D WebGL Platform**. Next.js 16 App Router, React 19, Three.js/R3F, GSAP, Lenis, and Zustand.
+  - Phase 0: Architecture Contracts, ESLint strict boundaries, Zustand store (`src/experience/state/store.ts`).
+  - Phase 1: Lenis + GSAP ScrollTrigger engine, non-overlapping ChapterOverlay, frosted glass ModeSwitcher, hairline ProgressRail.
+  - Phase 2: Hermite camera dive & raking splines, studio lighting rig, sculpted organic hand model with dorsal fingernails and epidermal SSS.
+  - Phase 3: Mathematical AM-FM complex phase field generator, offscreen 2048² GPU ridge baker, patched MeshPhysicalMaterial with Mikkelsen bump perturbation and 4 defense modes.
+  - Phase 4: Subtle AgX bloom & 3% grain PostFX, Drei PerformanceMonitor, preloader wordmark readiness gate, reduced-motion fallbacks.
+  - Phase 5: Elevated interactive documentation showcase (`DocsSection.tsx`) with 5-stage architecture pipeline diagram, Defense Transform Matrix, multi-language code inspector with copy feedback, and forensic benchmark metrics.
 - `web/index.html` — **Active Live Privacy Studio**. Self-contained with MediaPipe 3D palmar tracking, 3-anchor continuous capsules, live camera device switching, still image upload/drag-drop, real-time method switching (Blur, Disruption, Pixelate, AI), and full video MP4/WebM export.
-- `web_next/` — **Next.js 16 Application Stack (Kept Aside)**. Pre-configured for the upcoming full web platform with App Router, TypeScript, and Turbopack.
+- `web_next/` — **Next.js 16 Application Stack (Kept Aside)**. Pre-configured for upcoming full web portal expansion.
 - `docs/archive/web_index_legacy.html` — Exact historical backup copy of the original studio.
 
 ---
 
-## Next Authorized Action
+## Status & Next Actions
 
-**Awaiting:** User's point-by-point specifications and feature ideas for the website evolution.
+- **Website Development:** All 5 Phases (`Phase 0` through `Phase 5`) are complete, verified with 0 lint errors, clean production Turbopack builds, and live browser testing.
+- **Python Backend:** All 55 unit and integration tests passing (`pytest tests/ -v`).
+- **Next Authorized Action:** Ready for user review or proceeding to desktop/virtual camera integration (Phase 4).

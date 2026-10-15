@@ -80,11 +80,52 @@ This document provides a concise, high-level overview of project completion stat
 ### Phase 9: Browser & Mobile Extensions (Conditional)
 - [ ] **T18 — Browser / Mobile Integration** (`CONDITIONAL`)
 
-### Phase 10: Production Release & Governance
-- [ ] **T19 — Comprehensive Integration Test Suite** (`PENDING`)
-- [ ] **T20 — Security, Privacy, & Repository Audit** (`PENDING`)
-- [ ] **T21 — Contributor & User Documentation Polish** (`PENDING`)
-- [ ] **T22 — Public Open-Source Release** (`PENDING`)
+### Website Development (Next.js / WebGL)
+
+- [x] **Phase 0: Contracts & Foundations** (`COMPLETE`)
+  - [x] 0.1 Scaffold Next.js (`package.json`, `tsconfig.json`, `eslint.config.mjs`, `next.config.ts`, strict boundary rules)
+  - [x] 0.2 Design tokens (`app/globals.css`, `src/config/tokens.ts`)
+  - [x] 0.3 Chapter content schema (`src/content/chapters.ts`)
+  - [x] 0.4 Modes definition & oneHot weights (`src/content/modes.ts`)
+  - [x] 0.5 Mutable scroll & Zustand state (`src/experience/scroll/scrollState.ts`, `src/experience/state/store.ts`)
+  - [x] 0.6 Quality tiers & debug params (`src/config/quality.ts`, `src/config/debugParams.ts`)
+  - [x] **GATE 0:** Project builds cleanly, strict ESLint import boundary rules verified
+- [x] **Phase 1: Scroll and DOM (Overlays)** (`COMPLETE`)
+  - [x] 1.1 Lenis + GSAP ScrollTrigger engine (`src/experience/scroll/ScrollController.tsx`)
+  - [x] 1.2 SSR word-mask reveals (`src/experience/overlay/SplitWords.tsx`, `src/experience/overlay/ChapterOverlay.tsx`)
+  - [x] 1.3 44px capsule mode switcher (`src/experience/overlay/ModeSwitcher.tsx`, `ModeSwitcher.module.css`)
+  - [x] 1.4 Hairline five-tick progress rail (`src/experience/overlay/ProgressRail.tsx`)
+  - [x] 1.5 Experience shell & dynamic canvas host (`src/experience/Experience.tsx`, `src/experience/CanvasHost.tsx`)
+  - [x] 1.6 App layout & page assembly (`app/layout.tsx`, `app/page.tsx`)
+  - [x] **GATE 1:** Smooth scroll 0→1, headline reveals, keyboard scrolling works, zero hydration warnings
+- [x] **Phase 2: 3D Skeleton with Placeholder Hand** (`COMPLETE`)
+  - [x] 2.1 Keyframes specification table (`src/experience/canvas/camera/keyframes.ts`)
+  - [x] 2.2 Trajectory Hermite splines & pure unit tests (`src/experience/canvas/camera/trajectory.ts`)
+  - [x] 2.3 Scene canvas & WebGL lifecycle (`src/experience/canvas/SceneCanvas.tsx`, `Scene.tsx`)
+  - [x] 2.4 Camera rig & lens shift (`src/experience/canvas/camera/CameraRig.tsx`)
+  - [x] 2.5 Lighting rig, studio & atmosphere (`Studio.tsx`, `Floor.tsx`, `Atmosphere.tsx`, `atmosphere.ts`)
+  - [x] 2.6 Placeholder hand & GLB normalization (`PlaceholderHand.tsx`, `HandModel.tsx`, `normalizeHandRig.ts`, `prepareFingertipUV.ts`)
+  - [x] 2.7 Debug camera HUD (`src/experience/canvas/debug/DebugHUD.tsx`)
+  - [x] **GATE 2:** Full flight plays over hand placeholder without clipping, rests at K1/K2
+- [x] **Phase 3: Mathematical Ridge Engine** (`COMPLETE`)
+  - [x] 3.1 Complex phase field & singularity generator (`src/experience/canvas/ridge/generateSingularities.ts`)
+  - [x] 3.2 Offscreen quad GPU ridge baker (`src/experience/canvas/ridge/RidgeBaker.ts`, `ridgeBake.glsl.ts`)
+  - [x] 3.3 Ridge GLSL shader chunks & Mikkelsen bump (`src/experience/canvas/material/fingertip.chunks.glsl.ts`)
+  - [x] 3.4 Patched MeshPhysicalMaterial (`patchPhysical.ts`, `createFingertipMaterial.ts`)
+  - [x] 3.5 Story weights & GSAP user weight tweening (`storyWeights.ts`, `userWeights.ts`)
+  - [x] 3.6 Frame director uniform pump (`src/experience/canvas/director/ShaderDirector.tsx`)
+  - [x] **GATE 3:** 4 modes cross-fade seamlessly without recompile hitch, Print A & B match density
+- [x] **Phase 4: Post-Processing, Performance & Polish** (`COMPLETE`)
+  - [x] 4.1 Subtle AgX bloom & 3% grain (`src/experience/canvas/fx/PostFX.tsx`)
+  - [x] 4.2 Drei PerformanceMonitor & dynamic quality tier degradation
+  - [x] 4.3 Preloader wordmark & readiness gate
+  - [x] 4.4 Reduced motion & no-WebGL poster fallbacks
+  - [x] **GATE 4:** Solid 60 FPS, graceful mobile degradation, zero layout shift
+- [x] **Phase 5: Documentation & Ship** (`COMPLETE`)
+  - [x] 5.1 Interactive docs section & GitHub repository links (`DocsSection.tsx`, `DocsSection.module.css`)
+  - [x] 5.2 Metadata, OpenGraph card & semantic ARIA accessibility pass (`app/layout.tsx`)
+  - [x] 5.3 Final QA checklist & production ship verification (zero lint errors, clean Turbopack build)
+  - [x] **GATE 5:** Ready for production release
 
 ---
 

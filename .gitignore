@@ -100,6 +100,10 @@ web_next/node_modules/
 web_next/.next/
 web_next/out/
 web_next/.env*.local
+ridgera-web/node_modules/
+ridgera-web/.next/
+ridgera-web/out/
+ridgera-web/.env*.local
 
 # Agent Customizations & Skills (Local Only)
 .agents/

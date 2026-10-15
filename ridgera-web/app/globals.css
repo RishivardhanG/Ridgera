@@ -1,0 +1,53 @@
+:root {
+  --obsidian: #07080B;
+  --titanium: #E2E8F0;
+  --chrome: #FFFFFF;
+  --hairline: rgba(226, 232, 240, 0.14);
+  --hairline-subtle: rgba(226, 232, 240, 0.08);
+  --glass-bg: rgba(7, 8, 11, 0.72);
+  --glass-border: rgba(226, 232, 240, 0.12);
+  --text-muted: rgba(226, 232, 240, 0.62);
+  --font-geist: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-geist-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background-color: var(--obsidian);
+  color: var(--titanium);
+  font-family: var(--font-geist);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--obsidian);
+  color: var(--titanium);
+  overflow-x: hidden;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Accessibility: Focus Visible */
+:focus-visible {
+  outline: 1px solid var(--titanium);
+  outline-offset: 3px;
+}
+
+/* Code only styling in docs */
+code, pre {
+  font-family: var(--font-geist-mono);
+}
+
+/* Selection */
+::selection {
+  background: rgba(226, 232, 240, 0.2);
+  color: var(--chrome);
+}
