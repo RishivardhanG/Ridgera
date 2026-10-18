@@ -21,6 +21,7 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+.[jp]yc
 
 # Virtual Environments
 .venv/
