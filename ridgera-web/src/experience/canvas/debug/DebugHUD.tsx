@@ -11,7 +11,7 @@ export function DebugHUD() {
   const [isVisible] = useState(() => {
     if (typeof window === "undefined") return false;
     const params = parseDebugParams();
-    return Boolean(params.debugCam || process.env.NODE_ENV === "development");
+    return Boolean(params.debugCam);
   });
 
   const [hudData, setHudData] = useState({

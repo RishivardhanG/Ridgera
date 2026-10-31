@@ -47,3 +47,10 @@
 .numeralActive {
   color: var(--chrome);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .tick,
+  .numeral {
+    transition: none !important;
+  }
+}

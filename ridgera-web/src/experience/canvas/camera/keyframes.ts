@@ -6,75 +6,97 @@ export interface CameraKeyframe {
   pos: Vec3;
   look: Vec3;
   fov: number;
-  shift: number; // fraction of viewport width
-  // Orbit params (for K2-K5)
-  r?: number;
-  e?: number; // radians
-  phi?: number; // radians
+  shift: number;
+  m_pos: Vec3;
+  m_look: Vec3;
+  m_fov: number;
+  m_shift: number;
 }
 
 export const DEG2RAD = Math.PI / 180;
 
+/**
+ * 6-Beat Cinematic Camera Trajectory around the 3D Dermal Friction Ridge Subject
+ *
+ * Beat 0 (p=0.00): Opening Silhouette & Studio Void (Wide, contemplative framing)
+ * Beat 1 (p=0.20): Chapter 1 — Discover Dermal Architecture (Dolly in, 45° grazing light on ridges)
+ * Beat 2 (p=0.40): Chapter 2 — Surveillance Extraction Lock (Tight macro focus on whorl, scanner sweep)
+ * Beat 3 (p=0.60): Chapter 3 — Signature Phase Scrambling (Intimate ridge valley canyon, morphing GLSL)
+ * Beat 4 (p=0.80): Chapter 4 — Zero-Drift Architectural Verification (Elevated 3/4 overview, spatial annotations)
+ * Beat 5 (p=1.00): Chapter 5 & Final — Open Architecture & Developer Terminal Call (Grounded, interactive)
+ */
 export const KEYFRAMES: CameraKeyframe[] = [
   {
-    p: 0.0,
-    beat: "Ch1 open, wide void",
-    pos: [-0.9, 1.05, 3.7],
-    look: [-0.85, -0.08, 0.0],
-    fov: 34,
-    shift: 0.14,
+    p: 0.00,
+    beat: "0 Opening",
+    pos: [0.55, -0.05, 4.30],
+    look: [0.00, 0.00, 0.00],
+    fov: 38.0,
+    shift: 0.00,
+    m_pos: [0.0, 0.2, 4.8],
+    m_look: [0.0, 0.0, 0.0],
+    m_fov: 42.0,
+    m_shift: 0.0,
   },
   {
-    p: 0.2,
-    beat: "Ch1 end, dive begins",
-    pos: [-0.15, 0.8, 2.6],
-    look: [-0.35, -0.05, 0.0],
-    fov: 32,
-    shift: 0.1,
+    p: 0.20,
+    beat: "1 Dermal Architecture",
+    pos: [0.65, -0.15, 2.40],
+    look: [0.05, 0.08, 0.00],
+    fov: 30.0,
+    shift: 0.00,
+    m_pos: [0.0, 0.1, 2.9],
+    m_look: [0.0, 0.0, 0.0],
+    m_fov: 36.0,
+    m_shift: 0.0,
   },
   {
-    p: 0.45,
-    beat: "Ch2 end, macro arrival",
-    pos: [-0.219475, 0.338845, 0.148038],
-    look: [0.0, 0.0, 0.0],
-    fov: 22,
-    shift: -0.12,
-    r: 0.43,
-    e: 52 * DEG2RAD,
-    phi: 146 * DEG2RAD,
+    p: 0.40,
+    beat: "2 Threat Surveillance",
+    pos: [0.20, 0.16, 1.55],
+    look: [0.00, 0.10, 0.00],
+    fov: 28.0,
+    shift: 0.00,
+    m_pos: [0.0, 0.05, 1.9],
+    m_look: [0.0, 0.0, 0.0],
+    m_fov: 32.0,
+    m_shift: 0.0,
   },
   {
-    p: 0.65,
-    beat: "Ch3 end, low raking angle",
-    pos: [0.22055, 0.11025, 0.31497],
-    look: [-0.02, 0.01, 0.0],
-    fov: 24,
-    shift: 0.1,
-    r: 0.4,
-    e: 16 * DEG2RAD,
-    phi: 55 * DEG2RAD,
+    p: 0.60,
+    beat: "3 Signature Scramble",
+    pos: [-0.35, 0.06, 1.15],
+    look: [0.00, 0.02, 0.00],
+    fov: 25.0,
+    shift: 0.00,
+    m_pos: [0.0, 0.0, 1.4],
+    m_look: [0.0, 0.0, 0.0],
+    m_fov: 30.0,
+    m_shift: 0.0,
   },
   {
-    p: 0.85,
-    beat: "Ch4 end, orbit lands",
-    pos: [0.24285, 0.19985, -0.12913],
-    look: [-0.02, 0.0, 0.0],
-    fov: 26,
-    shift: 0.0,
-    r: 0.34,
-    e: 36 * DEG2RAD,
-    phi: -28 * DEG2RAD,
+    p: 0.80,
+    beat: "4 Zero Drift Verification",
+    pos: [0.95, 0.45, 2.30],
+    look: [0.00, 0.00, 0.00],
+    fov: 32.0,
+    shift: 0.00,
+    m_pos: [0.0, 0.1, 2.8],
+    m_look: [0.0, 0.0, 0.0],
+    m_fov: 36.0,
+    m_shift: 0.0,
   },
   {
-    p: 1.0,
-    beat: "Ch5 studio hero",
-    pos: [0.62292, 0.5, -0.60155],
-    look: [-0.3, 0.02, 0.05],
-    fov: 30,
-    shift: -0.06,
-    r: 1.0,
-    e: 30 * DEG2RAD,
-    phi: -44 * DEG2RAD,
+    p: 1.00,
+    beat: "5 Architecture & SDK",
+    pos: [0.00, 0.05, 3.50],
+    look: [0.00, 0.00, 0.00],
+    fov: 36.0,
+    shift: 0.00,
+    m_pos: [0.0, 0.0, 4.0],
+    m_look: [0.0, 0.0, 0.0],
+    m_fov: 40.0,
+    m_shift: 0.0,
   },
 ];
 
@@ -88,10 +110,10 @@ export interface AtmosphereKeyframe {
 }
 
 export const ATMOSPHERE_TABLE: AtmosphereKeyframe[] = [
-  { p: 0.0, exposure: 0.9, fogDensity: 0.2, haze: 0.55, rim: 1.0, rake: 0.0 },
-  { p: 0.2, exposure: 0.95, fogDensity: 0.14, haze: 0.45, rim: 0.9, rake: 0.1 },
-  { p: 0.45, exposure: 1.0, fogDensity: 0.05, haze: 0.25, rim: 0.7, rake: 0.7 },
-  { p: 0.65, exposure: 1.0, fogDensity: 0.04, haze: 0.2, rim: 0.6, rake: 1.0 },
-  { p: 0.85, exposure: 1.05, fogDensity: 0.04, haze: 0.2, rim: 0.9, rake: 0.8 },
-  { p: 1.0, exposure: 1.0, fogDensity: 0.08, haze: 0.4, rim: 1.0, rake: 0.4 },
+  { p: 0.00, exposure: 1.0, fogDensity: 0.02, haze: 0.1, rim: 0.5, rake: 0.3 },
+  { p: 0.20, exposure: 1.1, fogDensity: 0.015, haze: 0.1, rim: 0.7, rake: 0.4 },
+  { p: 0.40, exposure: 1.2, fogDensity: 0.01, haze: 0.08, rim: 0.8, rake: 0.5 },
+  { p: 0.60, exposure: 1.3, fogDensity: 0.01, haze: 0.08, rim: 1.0, rake: 0.6 },
+  { p: 0.80, exposure: 1.1, fogDensity: 0.015, haze: 0.1, rim: 0.8, rake: 0.4 },
+  { p: 1.00, exposure: 1.0, fogDensity: 0.02, haze: 0.12, rim: 0.6, rake: 0.3 },
 ];

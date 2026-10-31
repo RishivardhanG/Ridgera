@@ -14,6 +14,7 @@ if (typeof window !== "undefined") {
 
 export function ScrollController() {
   const setChapter = useRidgeStore((s) => s.setChapter);
+  const setScrollProgress = useRidgeStore((s) => s.setScrollProgress);
   const setCanvasActive = useRidgeStore((s) => s.setCanvasActive);
   const currentChapterRef = useRef<number>(0);
 
@@ -56,6 +57,7 @@ export function ScrollController() {
         scrollState.progress = self.progress;
         scrollState.velocity = self.getVelocity();
         scrollState.direction = self.direction;
+        setScrollProgress(self.progress);
 
         const p = self.progress;
         const cur = currentChapterRef.current;

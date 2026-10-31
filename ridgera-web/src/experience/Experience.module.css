@@ -17,7 +17,7 @@
 .journeySpacer {
   position: relative;
   width: 100%;
-  height: 600svh;
+  height: 800vh;
   pointer-events: none;
 }
 
@@ -39,6 +39,7 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  display: none;
 }
 
 .loaderWordmark {
@@ -83,4 +84,12 @@
   0% { transform: translateX(-100%); }
   50% { transform: translateX(0%); }
   100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loaderBarFill,
+  .preloader {
+    animation: none !important;
+    transition: none !important;
+  }
 }

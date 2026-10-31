@@ -32,7 +32,7 @@ export function parseDebugParams(): DebugParams {
   const validModes: ModeId[] = ["stealth", "gaussian", "disrupt", "mosaic"];
   const modeOverride = validModes.includes(modeRaw as ModeId) ? (modeRaw as ModeId) : null;
 
-  const debugCam = debugRaw === "cam";
+  const debugCam = debugRaw === "cam" || debugRaw === "1" || params.get("debugCam") === "1";
 
   const validQualities: QualityTier[] = ["high", "medium", "low"];
   const qualityOverride = validQualities.includes(qualityRaw as QualityTier)

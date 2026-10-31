@@ -7,6 +7,7 @@ import styles from "./ProgressRail.module.css";
 
 export function ProgressRail() {
   const currentChapter = useRidgeStore((s) => s.chapter);
+  const scrollProgress = useRidgeStore((s) => s.scrollProgress);
 
   const scrollToChapter = (index: number) => {
     const journey = document.getElementById("journey");
@@ -22,6 +23,8 @@ export function ProgressRail() {
       behavior: "smooth",
     });
   };
+
+  if (scrollProgress >= 0.98) return null;
 
   return (
     <nav className={styles.rail} aria-label="Journey progress navigation">

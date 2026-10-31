@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { Scene } from "./Scene";
@@ -20,7 +20,7 @@ export default function SceneCanvas() {
       alpha: false,
       stencil: false,
       toneMapping: THREE.AgXToneMapping,
-      toneMappingExposure: 1.0,
+      toneMappingExposure: 0.90,
       outputColorSpace: THREE.SRGBColorSpace,
     }),
     []
@@ -43,8 +43,8 @@ export default function SceneCanvas() {
         dpr={[1, preset.dprCap]}
         gl={glConfig}
         camera={{
-          position: [-0.9, 1.05, 3.7],
-          fov: 34,
+          position: [0.000, 0.100, 5.600],
+          fov: 28.0,
           near: 0.02,
           far: 30,
         }}
@@ -54,7 +54,9 @@ export default function SceneCanvas() {
           display: "block",
         }}
       >
-        <Scene />
+        <Suspense fallback={null}>
+          <Scene />
+        </Suspense>
       </Canvas>
     </div>
   );

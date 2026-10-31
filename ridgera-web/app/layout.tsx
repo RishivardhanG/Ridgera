@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,32 +16,15 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Ridgera — Aesthetic Stealth Biometric Privacy",
   description:
-    "Mathematical AM-FM complex phase-field friction ridge defense neutralizing contactless fingerprint extraction while preserving epidermal pore continuity, albedo, and specular sheen.",
+    "Camera-adaptive dermal inpainting neutralizing contactless fingerprint extraction without destroying photo aesthetics.",
   keywords: [
     "biometric privacy",
     "fingerprint protection",
     "contactless fingerprint",
     "adversarial defense",
-    "phase field",
-    "WebGL",
     "stealth biometric",
   ],
-  authors: [{ name: "Ridgera Research Team" }],
-  openGraph: {
-    title: "Ridgera — Aesthetic Stealth Biometric Privacy",
-    description:
-      "Mathematical AM-FM complex phase-field friction ridge defense with zero boundary displacement guarantee.",
-    url: "https://ridgera.dev",
-    siteName: "Ridgera",
-    locale: "en_US",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Ridgera — Aesthetic Stealth Biometric Privacy",
-    description:
-      "Mathematical AM-FM complex phase-field friction ridge defense with zero boundary displacement guarantee.",
-  },
+  authors: [{ name: "Rishivardhan G" }, { name: "Daiwik Meesala" }],
 };
 
 export default function RootLayout({
@@ -50,7 +34,22 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <Script
+          src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"
+          strategy="beforeInteractive"
+        />
+        <Script
+          src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+          strategy="beforeInteractive"
+        />
+        <Script
+          src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"
+          strategy="beforeInteractive"
+        />
+        {children}
+      </body>
     </html>
   );
 }
+

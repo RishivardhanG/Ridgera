@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { CanvasHost } from "./CanvasHost";
 import { ScrollController } from "./scroll/ScrollController";
+import { Navbar } from "./overlay/Navbar";
+import { ScrollBadge } from "./overlay/ScrollBadge";
 import { ChapterOverlay } from "./overlay/ChapterOverlay";
 import { ModeSwitcher } from "./overlay/ModeSwitcher";
 import { ProgressRail } from "./overlay/ProgressRail";
@@ -11,10 +13,19 @@ import styles from "./Experience.module.css";
 
 export function Experience() {
   const phase = useRidgeStore((s) => s.phase);
+  const setPhase = useRidgeStore((s) => s.setPhase);
+
+  // Fallback gate timeout: never leave user on preloader screen
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPhase("ready");
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [setPhase]);
 
   return (
     <div className={styles.experienceContainer}>
-      {/* 4.3 Preloader Wordmark & Readiness Gate */}
+      {/* Preloader Wordmark & Readiness Gate */}
       <div
         className={`${styles.preloader} ${phase === "ready" ? styles.preloaderHidden : ""}`}
         aria-hidden={phase === "ready"}
@@ -26,6 +37,9 @@ export function Experience() {
         </div>
       </div>
 
+      {/* Floating Glassmorphic Navbar */}
+      <Navbar />
+
       {/* Headless Scroll & Input Engine */}
       <ScrollController />
 
@@ -35,9 +49,10 @@ export function Experience() {
         <ChapterOverlay />
         <ModeSwitcher />
         <ProgressRail />
+        <ScrollBadge />
       </section>
 
-      {/* 600svh Scroll Space Driver */}
+      {/* 800vh Scroll Space Driver per Master Blueprint */}
       <div id="journey" className={styles.journeySpacer} aria-hidden="true" />
     </div>
   );

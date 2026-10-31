@@ -10,7 +10,7 @@ export function ModeSwitcher() {
   const setMode = useRidgeStore((s) => s.setMode);
   const chapter = useRidgeStore((s) => s.chapter);
 
-  const isVisible = chapter >= 4;
+  const isVisible = chapter >= 5;
 
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [thumbRect, setThumbRect] = useState<{ left: number; width: number }>({

@@ -158,3 +158,36 @@ This document provides a concise, high-level overview of project completion stat
 | **Take Single Webcam Snapshot** | `python scripts/visualize_protection.py --input webcam --output local_test_output/webcam_snap.jpg` |
 | **Open Snapshot Image** | `Start-Process local_test_output/scrambled.jpg` |
 | **Run Package CLI Help** | `python -m ridgera --help` |
+| **Launch Ridgera Web (3D Experience)** | `cd ridgera-web; npm run dev` |
+| **Build Ridgera Web Production** | `cd ridgera-web; npm run build` |
+
+---
+
+### Ridgera 3D Web Experience (`ridgera-web`) Status
+
+- **Camera Macro Reframing**: Adjusted Hermite trajectory keyframes K2–K5 in `keyframes.ts` ($r = 0.80 - 0.82$, $\text{FOV} = 30^\circ - 32^\circ$, $\text{shift} = 0.12$). Fingertip is comfortably framed on the right with balanced negative space; left-aligned chapter typography no longer collides.
+- **Hero Section Lighting**: Removed additive haze billboard mesh from `Atmosphere.tsx`, converted `Floor.tsx` to matte obsidian (`roughness: 0.95`, `metalness: 0.0`), and dialed back bloom intensity in `PostFX.tsx`. Eliminates blinding white reflection/flare artifact in hero section.
+- **Debug HUD**: Defaulted to hidden in production and standard dev; toggled on only via `?debugCam=1` or `?debug=1`.
+- **Assets Integrated**: `phone.glb` (iPhone Pro), `pic.png` (waving photo), `hand.glb` (clean isolated 3D hand).
+
+---
+
+### Website Development (Next.js / WebGL) — 7-Slide Execution Roadmap
+
+- [x] **Setup & Contracts**: Next.js 16 + R3F + Drei + GSAP + Lenis + Zustand dependencies installed and verified.
+- [x] **Phase 0 (Design Tokens)**: PeachWeb CSS tokens (`#06050B`, `#7C5CFF`, `#19E3D1`, `#FF3355`, `#12E58A`, text bloom filters, glassmorphic navbar). (`COMPLETE`)
+- [x] **Phase 1 (7-Slide DOM Overlay)**: (`COMPLETE`)
+  - [x] Slide 1: Grand Hero Section (Eyebrow, "Wave freely. Leak nothing.", Subtitle, Pill Buttons, Floating Navbar, Scroll Badge).
+  - [x] Slide 2: The 48MP Macro Lens (Optical spec glass card).
+  - [x] Slide 3: The AI Scraper Dive (Warning banner `▲ UNCONSTRAINED AI RECOGNITION`, data stream text).
+  - [x] Slide 4: The Exposed Minutiae ("Minutiae points: The permanent password you can never change").
+  - [x] Slide 5: The Hacker Threat Scan (Threat scanner HUD card: `99.4% MATCH CONFIDENCE`).
+  - [x] Slide 6: The Ridgera Shield Active (Interactive 4-Defense transform switcher pills).
+  - [x] Slide 7: Studio Hero & Developer Benchmark (Floating benchmark cards & CTA action buttons).
+  - [x] GSAP + Lenis smooth scroll driver (800vh, $p \in [0, 1]$).
+- [x] **Phase 2 (3D Camera Rig & Spline)**: 7-keyframe Hermite trajectory, collinear dive $C_3 \to H$, lens shifts. (`COMPLETE`)
+- [x] **Phase 3 (3D Models & Screen Dive)**: Phone resolver, `pic.png` CanvasTexture bake, hand alignment matrix $M = T(H) R_z(-31^\circ) S(1.185)$. (`COMPLETE`)
+- [x] **Phase 4 (Harmonics, Laser & Ridgera Shaders)**: Zero-G coupled levitation, animated laser scanline, GLSL vortex dipole phase perturbation. (`COMPLETE`)
+- [x] **Phase 5 (PeachWeb Polish & Verification)**: AgX post-processing, floating particle field, browser verification pass. (`COMPLETE`)
+
+

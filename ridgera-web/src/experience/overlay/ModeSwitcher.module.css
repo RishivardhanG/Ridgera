@@ -91,3 +91,12 @@
   line-height: 1.4;
   height: 18px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapper,
+  .thumb,
+  .button {
+    transition: none !important;
+    animation: none !important;
+  }
+}

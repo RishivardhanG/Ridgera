@@ -1,0 +1,178 @@
+.navbarWrapper {
+  position: fixed;
+  top: 20px;
+  left: 0;
+  width: 100vw;
+  padding: 0 clamp(20px, 4vw, 48px);
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.navbar {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 1300px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 20px;
+}
+
+.navLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brandTitle {
+  font-family: var(--font-geist);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #F4F5F7;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brandLogo {
+  color: #00F0A8;
+  font-size: 13px;
+  filter: drop-shadow(0 0 8px rgba(0, 240, 168, 0.6));
+}
+
+.brandPill {
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  color: #8E95A3;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.navCenter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.statusCapsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: rgba(13, 14, 18, 0.85);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  transition: all 0.35s ease;
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.statusText {
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #F4F5F7;
+}
+
+/* Status variants */
+.statusCapsule.idle .statusDot {
+  background: #0071E3;
+  box-shadow: 0 0 10px #0071E3;
+}
+
+.statusCapsule.threat {
+  border-color: rgba(255, 59, 48, 0.4);
+}
+
+.statusCapsule.threat .statusDot {
+  background: #FF3B30;
+  box-shadow: 0 0 12px #FF3B30;
+}
+
+.statusCapsule.shield {
+  border-color: rgba(0, 240, 168, 0.4);
+}
+
+.statusCapsule.shield .statusDot {
+  background: #00F0A8;
+  box-shadow: 0 0 12px #00F0A8;
+}
+
+.navRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+}
+
+.navLink {
+  font-family: var(--font-geist);
+  font-size: 13px;
+  font-weight: 500;
+  color: #8E95A3;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.navLink:hover {
+  color: #F4F5F7;
+}
+
+.pillButton {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #F4F5F7;
+  color: #07080B;
+  font-family: var(--font-geist);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 0 16px rgba(244, 245, 247, 0.2);
+}
+
+.pillButton:hover {
+  background: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(244, 245, 247, 0.35);
+}
+
+@media (max-width: 900px) {
+  .navRight .navLink {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .brandPill {
+    display: none;
+  }
+  .statusCapsule {
+    padding: 6px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navLink,
+  .pillButton,
+  .brandPill {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,12 +1,17 @@
 :root {
   --obsidian: #07080B;
-  --titanium: #E2E8F0;
-  --chrome: #FFFFFF;
-  --hairline: rgba(226, 232, 240, 0.14);
-  --hairline-subtle: rgba(226, 232, 240, 0.08);
-  --glass-bg: rgba(7, 8, 11, 0.72);
-  --glass-border: rgba(226, 232, 240, 0.12);
-  --text-muted: rgba(226, 232, 240, 0.62);
+  --surface-1: #0F1117;
+  --surface-2: #181B22;
+  --surface-3: #222631;
+  --text-primary: #F4F5F7;
+  --text-muted: #8E95A3;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-hover: rgba(255, 255, 255, 0.16);
+  --threat-red: #FF3B30;
+  --threat-bg: rgba(255, 59, 48, 0.12);
+  --defense-emerald: #00F0A8;
+  --defense-bg: rgba(0, 240, 168, 0.1);
+  --accent-cyan: #0071E3;
   --font-geist: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-geist-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -19,9 +24,10 @@
 
 html {
   background-color: var(--obsidian);
-  color: var(--titanium);
+  color: var(--text-primary);
   font-family: var(--font-geist);
-  font-weight: 500;
+  font-weight: 400;
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -29,7 +35,7 @@ html {
 
 body {
   background-color: var(--obsidian);
-  color: var(--titanium);
+  color: var(--text-primary);
   overflow-x: hidden;
   min-height: 100vh;
   position: relative;
@@ -37,17 +43,35 @@ body {
 
 /* Accessibility: Focus Visible */
 :focus-visible {
-  outline: 1px solid var(--titanium);
+  outline: 1px solid var(--defense-emerald);
   outline-offset: 3px;
 }
 
-/* Code only styling in docs */
+/* Code only styling */
 code, pre {
   font-family: var(--font-geist-mono);
 }
 
 /* Selection */
 ::selection {
-  background: rgba(226, 232, 240, 0.2);
-  color: var(--chrome);
+  background: rgba(0, 240, 168, 0.25);
+  color: #FFFFFF;
+}
+
+/* Smooth custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07080B;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1C202B;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2D3345;
 }
