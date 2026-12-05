@@ -109,5 +109,9 @@ ridgera-web/.env*.local
 # Agent Customizations & Skills (Local Only)
 .agents/
 
+# Vercel Deployment Metadata
+.vercel/
+
+
 
 

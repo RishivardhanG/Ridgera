@@ -1,0 +1,17 @@
+.git/
+.github/
+.venv/
+.pytest_cache/
+.agents/
+__pycache__/
+src/
+tests/
+scripts/
+pyproject.toml
+requirements.txt
+uv.lock
+README.md
+AUTHORS.md
+LICENSE
+*.py
+*.pyc
