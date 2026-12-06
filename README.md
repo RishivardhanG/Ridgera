@@ -75,7 +75,7 @@ pip install -e .
 pytest tests/ -q
 ```
 
----
+
 
 
 ## Authors
