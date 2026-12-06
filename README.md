@@ -77,15 +77,6 @@ pytest tests/ -q
 
 ---
 
-## Hosting on Vercel
-
-This repository is pre-configured for static hosting on Vercel via [vercel.json](vercel.json) (`outputDirectory: "web"`):
-
-1. Push the repository to GitHub.
-2. Import the repository into Vercel with default root directory settings.
-3. Vercel automatically publishes `web/index.html` at `/` and `web/logo/*` at `/logo/*` with HTTPS enabled for browser camera access.
-
----
 
 ## Authors
 
