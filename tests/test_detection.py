@@ -409,3 +409,209 @@ def test_frame_boundary_exclusion():
     assert regions[0].center[1] < 250  # Must be fingertip at the top, not wrist at bottom
 
 
+def _draw_oriented_hand(
+    img: np.ndarray,
+    palm_center: Tuple[int, int],
+    palm_radius: int,
+    finger_length: int,
+    finger_width: int,
+    base_angle_deg: float,
+    finger_offsets: List[float],
+) -> None:
+    """Draw a synthetic hand at any position, scale, and orientation onto an existing frame."""
+    cx, cy = palm_center
+    cv2.circle(img, (cx, cy), palm_radius, SKIN_COLOR_BGR, -1)
+    for offset in finger_offsets:
+        rad = np.radians(base_angle_deg + offset)
+        tip_x = int(cx + finger_length * np.cos(rad))
+        tip_y = int(cy + finger_length * np.sin(rad))
+        base_dist = palm_radius * 0.65
+        base_x = int(cx + base_dist * np.cos(rad))
+        base_y = int(cy + base_dist * np.sin(rad))
+        cv2.line(img, (base_x, base_y), (tip_x, tip_y), SKIN_COLOR_BGR, finger_width)
+        cv2.circle(img, (tip_x, tip_y), finger_width // 2, SKIN_COLOR_BGR, -1)
+
+
+@pytest.mark.parametrize("num_hands", [1, 2, 3, 4, 6])
+def test_multi_hand_simultaneous_detection_counts(num_hands: int):
+    """Regression test: default detector identifies 1, 2, 3, 4, and 6 hands independently."""
+    cols = 3
+    rows = 2 if num_hands > 3 else 1
+    cell_w, cell_h = 420, 420
+    frame = np.full((rows * cell_h, cols * cell_w, 3), BACKGROUND_BGR, dtype=np.uint8)
+
+    expected_fingers_per_hand = [1, 2, 3, 1, 2, 3][:num_hands]
+    finger_angle_presets = {
+        1: [0.0],
+        2: [-25.0, 25.0],
+        3: [-35.0, 0.0, 35.0],
+    }
+
+    for idx, f_count in enumerate(expected_fingers_per_hand):
+        r = idx // cols
+        c = idx % cols
+        cx = c * cell_w + cell_w // 2
+        cy = r * cell_h + int(cell_h * 0.62)
+        _draw_oriented_hand(
+            frame,
+            palm_center=(cx, cy),
+            palm_radius=50,
+            finger_length=95,
+            finger_width=20,
+            base_angle_deg=-90.0,
+            finger_offsets=finger_angle_presets[f_count],
+        )
+
+    config = DetectionConfig(min_contour_area=3000.0)
+    assert config.max_hands is None
+    detector = FingertipDetector(config)
+
+    regions, hands = detector.detect_with_hands(frame)
+
+    assert len(hands) == num_hands
+    assert len(regions) == sum(expected_fingers_per_hand)
+    assert {r.hand_index for r in regions} == set(range(num_hands))
+
+    # Verify no duplicate hand detections: every palm center matches a unique hand
+    palm_centers = [h.palm_center for h in hands]
+    for i in range(len(palm_centers)):
+        for j in range(i + 1, len(palm_centers)):
+            dist = np.hypot(palm_centers[i][0] - palm_centers[j][0], palm_centers[i][1] - palm_centers[j][1])
+            assert dist > 150.0
+
+
+def test_multi_hand_orientations_distances_and_partial_occlusion():
+    """Regression test: 4 simultaneous hands across orientations, distances, overlapping bboxes, and edge cutoffs."""
+    frame = np.full((760, 1280, 3), BACKGROUND_BGR, dtype=np.uint8)
+
+    # Hand A: pointing up, left side (2 fingers)
+    _draw_oriented_hand(frame, (220, 560), 60, 110, 22, -90.0, [-25.0, 25.0])
+    # Hand B: pointing down, overlapping bbox region near Hand A vertically/horizontally (1 finger)
+    _draw_oriented_hand(frame, (370, 190), 55, 100, 20, 90.0, [0.0])
+    # Hand C: partially truncated at right frame edge, pointing left (3 fingers)
+    _draw_oriented_hand(frame, (1235, 380), 68, 125, 24, 180.0, [-25.0, 0.0, 25.0])
+    # Hand D: smaller distant hand angled diagonally (2 fingers)
+    _draw_oriented_hand(frame, (860, 500), 38, 72, 16, -45.0, [-22.0, 22.0])
+
+    detector = FingertipDetector(DetectionConfig(min_contour_area=3000.0))
+    regions, hands = detector.detect_with_hands(frame)
+
+    assert len(hands) == 4
+    assert len(regions) == 8
+    assert {r.hand_index for r in regions} == {0, 1, 2, 3}
+
+
+def test_multi_hand_explicit_max_hands_limit_still_honored():
+    """Verify explicit max_hands caps remain backward-compatible while 0/None allows all hands."""
+    frame = np.full((500, 1200, 3), BACKGROUND_BGR, dtype=np.uint8)
+    for i in range(4):
+        _draw_oriented_hand(frame, (150 + i * 300, 320), 50, 95, 20, -90.0, [0.0])
+
+    cap_2 = FingertipDetector(DetectionConfig(min_contour_area=3000.0, max_hands=2))
+    assert len(cap_2.detect(frame)) == 2
+
+    cap_3 = FingertipDetector(DetectionConfig(min_contour_area=3000.0, max_hands=3))
+    assert len(cap_3.detect(frame)) == 3
+
+    unlimited_zero = FingertipDetector(DetectionConfig(min_contour_area=3000.0, max_hands=0))
+    assert len(unlimited_zero.detect(frame)) == 4
+
+    unlimited_none = FingertipDetector(DetectionConfig(min_contour_area=3000.0, max_hands=None))
+    assert len(unlimited_none.detect(frame)) == 4
+
+
+def test_multi_hand_consecutive_frames_stability():
+    """Verify multi-hand detection remains stable across consecutive moving frames."""
+    detector = FingertipDetector(DetectionConfig(min_contour_area=3000.0))
+
+    for f_idx in range(6):
+        frame = np.full((720, 1280, 3), BACKGROUND_BGR, dtype=np.uint8)
+        shift = f_idx * 10
+        _draw_oriented_hand(frame, (200 + shift, 420), 50, 95, 20, -90.0, [0.0])
+        _draw_oriented_hand(frame, (500 + shift, 380), 50, 95, 20, -90.0, [-25.0, 25.0])
+        _draw_oriented_hand(frame, (820 - shift, 440), 50, 95, 20, -90.0, [0.0])
+        _draw_oriented_hand(frame, (1080 - shift, 400), 50, 95, 20, -90.0, [-20.0, 20.0])
+
+        regions, hands = detector.detect_with_hands(frame, frame_index=f_idx)
+        assert len(hands) == 4
+        assert len(regions) == 6
+        assert all(r.frame_index == f_idx for r in regions)
+        assert {r.hand_index for r in regions} == {0, 1, 2, 3}
+
+
+def test_mediapipe_detector_multi_hand_support(monkeypatch):
+    """Verify MediaPipeDetector defaults beyond 2 hands and processes 4 simultaneous hands."""
+    import types
+    from ridgera.detection import mediapipe_detector as mp_mod
+
+    captured_kwargs = {}
+
+    class FakeLandmark:
+        def __init__(self, x: float, y: float, z: float = 0.0):
+            self.x = x
+            self.y = y
+            self.z = z
+
+    class FakeLandmarks:
+        def __init__(self, x_offset: float):
+            pts = [FakeLandmark(x_offset, 0.5, 0.0) for _ in range(21)]
+            # Construct a palm-facing right-hand skeleton with extended index finger
+            pts[0] = FakeLandmark(x_offset + 0.00, 0.80, 0.00)  # wrist
+            pts[5] = FakeLandmark(x_offset - 0.03, 0.60, 0.00)  # index MCP
+            pts[6] = FakeLandmark(x_offset - 0.03, 0.50, 0.00)  # index PIP
+            pts[7] = FakeLandmark(x_offset - 0.03, 0.42, 0.00)  # index DIP
+            pts[8] = FakeLandmark(x_offset - 0.03, 0.34, 0.00)  # index TIP
+            pts[9] = FakeLandmark(x_offset + 0.00, 0.58, 0.00)  # middle MCP
+            pts[17] = FakeLandmark(x_offset + 0.03, 0.60, 0.00) # pinky MCP
+            self.landmark = pts
+
+    class FakeClassification:
+        def __init__(self, label: str):
+            self.label = label
+
+    class FakeHandedness:
+        def __init__(self, label: str):
+            self.classification = [FakeClassification(label)]
+
+    class FakeHands:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+        def process(self, rgb):
+            return types.SimpleNamespace(
+                multi_hand_landmarks=[
+                    FakeLandmarks(0.15),
+                    FakeLandmarks(0.38),
+                    FakeLandmarks(0.62),
+                    FakeLandmarks(0.85),
+                ],
+                multi_handedness=[
+                    FakeHandedness("Right"),
+                    FakeHandedness("Right"),
+                    FakeHandedness("Right"),
+                    FakeHandedness("Right"),
+                ],
+            )
+
+        def close(self):
+            pass
+
+    fake_mp = types.SimpleNamespace(
+        solutions=types.SimpleNamespace(hands=types.SimpleNamespace(Hands=FakeHands))
+    )
+    monkeypatch.setattr(mp_mod, "mp", fake_mp, raising=False)
+    monkeypatch.setattr(mp_mod, "HAS_MEDIAPIPE", True)
+
+    detector = mp_mod.MediaPipeDetector()
+    assert captured_kwargs["max_num_hands"] > 2
+
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    regions, hand_records = detector.detect_with_hands(frame, frame_index=3)
+
+    assert len(hand_records) == 4
+    assert {r.hand_index for r in regions} == {0, 1, 2, 3}
+    assert all(r.frame_index == 3 for r in regions)
+    detector.close()
+
+
+

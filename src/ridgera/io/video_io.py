@@ -185,7 +185,9 @@ def protect_video(
         use_mp = HAS_MEDIAPIPE
 
     if use_mp and HAS_MEDIAPIPE:
+        max_num_hands = detection_config.max_hands if detection_config is not None else None
         detector = MediaPipeDetector(
+            max_num_hands=max_num_hands,
             min_detection_confidence=0.25,
             min_tracking_confidence=0.25,
         )

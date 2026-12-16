@@ -21,10 +21,12 @@ from ridgera.detection.types import FingertipRegion
 class MediaPipeDetector:
     """Detects visible hands, 3D skeletal landmarks, and extended fingertips using MediaPipe."""
 
+    DEFAULT_MAX_HANDS = 64
+
     def __init__(
         self,
         static_image_mode: bool = False,
-        max_num_hands: int = 2,
+        max_num_hands: Optional[int] = None,
         min_detection_confidence: float = 0.50,
         min_tracking_confidence: float = 0.50,
     ) -> None:
@@ -32,10 +34,15 @@ class MediaPipeDetector:
             raise RuntimeError(
                 "mediapipe is not installed or solutions.hands is unavailable."
             )
+        resolved_max_hands = (
+            max_num_hands
+            if (max_num_hands is not None and max_num_hands > 0)
+            else self.DEFAULT_MAX_HANDS
+        )
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(
             static_image_mode=static_image_mode,
-            max_num_hands=max_num_hands,
+            max_num_hands=resolved_max_hands,
             min_detection_confidence=min_detection_confidence,
             min_tracking_confidence=min_tracking_confidence,
         )
@@ -68,7 +75,9 @@ class MediaPipeDetector:
 
             hand_label = "Right"
             if results.multi_handedness and h_idx < len(results.multi_handedness):
-                hand_label = results.multi_handedness[h_idx].classification[0].label
+                classification = results.multi_handedness[h_idx].classification
+                if classification:
+                    hand_label = classification[0].label
 
             # 3D Palmar normal vector
             ax, ay, az = p9.x - p0.x, p9.y - p0.y, p9.z - p0.z

@@ -100,6 +100,10 @@ class JitterFilterEMA:
                     )
                 )
 
+        # Prune stale fingertip slots when fewer regions are visible
+        for stale_key in [k for k in self.cache if k >= len(regions)]:
+            del self.cache[stale_key]
+
         return smoothed_regions
 
 
@@ -185,7 +189,7 @@ def draw_opencv_structure(
     regions: List[FingertipRegion],
 ) -> None:
     """Draw OpenCV contour, convex hull, and palm ray geometry."""
-    for hand in hands:
+    for h_idx, hand in enumerate(hands):
         if hand.contour is not None and len(hand.contour) > 0:
             cv2.drawContours(frame, [hand.contour], -1, (220, 200, 50), 1, cv2.LINE_AA)
 
@@ -198,7 +202,7 @@ def draw_opencv_structure(
         cv2.circle(frame, (px, py), 4, (14, 165, 233), -1)
 
         for r in regions:
-            if r.hand_index == getattr(hand, "hand_index", 0):
+            if r.hand_index == getattr(hand, "hand_index", h_idx):
                 cv2.line(frame, (px, py), r.center, (14, 165, 233), 2, cv2.LINE_AA)
 
     for r in regions:
@@ -229,7 +233,7 @@ def run_live_protection(
     mp_detector: Optional[MediaPipeDetector] = None
     if HAS_MEDIAPIPE:
         try:
-            mp_detector = MediaPipeDetector(max_num_hands=2, min_detection_confidence=0.15, min_tracking_confidence=0.15)
+            mp_detector = MediaPipeDetector(min_detection_confidence=0.15, min_tracking_confidence=0.15)
         except Exception as e:
             print(f"[*] MediaPipe initialization notice: {e}", file=sys.stderr)
 

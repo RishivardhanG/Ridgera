@@ -1,7 +1,7 @@
 """Configuration classes and default settings for Ridgera."""
 
 from dataclasses import dataclass, field
-from typing import Tuple
+from typing import Optional, Tuple
 
 
 @dataclass
@@ -28,8 +28,8 @@ class DetectionConfig:
     # Minimum contour area in pixels to be considered a hand
     min_contour_area: float = 5000.0
 
-    # Maximum number of hands to detect per frame (1 or 2)
-    max_hands: int = 2
+    # Maximum number of hands to detect per frame (None or <= 0 for unlimited)
+    max_hands: Optional[int] = None
 
     # Maximum fingertips to track per hand (typically 5)
     max_fingertips: int = 5

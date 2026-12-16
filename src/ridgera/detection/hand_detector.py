@@ -40,9 +40,12 @@ class HandDetector:
         if not valid_contours:
             return []
 
-        # Sort by area descending and select up to max_hands
+        # Sort by area descending and select up to max_hands (None or <= 0 means unlimited)
         valid_contours.sort(key=cv2.contourArea, reverse=True)
-        selected_contours = valid_contours[: self.config.max_hands]
+        if self.config.max_hands is not None and self.config.max_hands > 0:
+            selected_contours = valid_contours[: self.config.max_hands]
+        else:
+            selected_contours = valid_contours
 
         detected_hands: List[HandContour] = []
         h, w = skin_mask.shape[:2]

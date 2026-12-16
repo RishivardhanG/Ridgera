@@ -14,10 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet">
 
-  <!-- MediaPipe CDN Dependencies (Required for client-side hand & fingertip detection) -->
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <!-- MediaPipe Tasks Vision loaded dynamically in initDetector() for multi-hand detection without 2-hand limits -->
 
   <style>
     :root {
@@ -1908,28 +1905,210 @@
     };
     const palmBaseBones = [[0, 17], [5, 9], [9, 13], [13, 17]];
 
-    // Initialize MediaPipe with balanced 0.55 confidence (zero face/ear false positives)
-    function initDetector() {
+    // Multi-hand adaptive tiling & pixel-space NMS deduplication (removes 2-hand & resolution limits)
+    const TASKS_VISION_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+    const TASKS_WASM_DIR = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+    const HAND_LANDMARKER_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+    function getSourceDimensions(source) {
+      if (!source) return [0, 0];
+      if (typeof HTMLVideoElement !== 'undefined' && source instanceof HTMLVideoElement) {
+        return [source.videoWidth || 0, source.videoHeight || 0];
+      }
+      if (typeof HTMLImageElement !== 'undefined' && source instanceof HTMLImageElement) {
+        return [source.naturalWidth || source.width || 0, source.naturalHeight || source.height || 0];
+      }
+      return [source.width || 0, source.height || 0];
+    }
+
+    function addGridPass(tiles, seenKeys, w, h, winWInput, winHInput, stepFactor) {
+      const winW = Math.min(w, Math.max(160, Math.round(winWInput)));
+      const winH = Math.min(h, Math.max(160, Math.round(winHInput)));
+      const nx = w <= winW * 1.08 ? 1 : Math.ceil((w - winW) / (winW * stepFactor)) + 1;
+      const ny = h <= winH * 1.08 ? 1 : Math.ceil((h - winH) / (winH * stepFactor)) + 1;
+      if (nx === 1 && ny === 1) return;
+      for (let iy = 0; iy < ny; iy++) {
+        const ty = ny === 1 ? 0 : Math.round((iy * (h - winH)) / (ny - 1));
+        for (let ix = 0; ix < nx; ix++) {
+          const tx = nx === 1 ? 0 : Math.round((ix * (w - winW)) / (nx - 1));
+          const key = `${tx},${ty},${winW},${winH}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            tiles.push({ x: tx, y: ty, w: winW, h: winH });
+          }
+        }
+      }
+    }
+
+    function buildMultiHandTiles(w, h, mode) {
+      const tiles = [{ x: 0, y: 0, w, h }];
+      const seenKeys = new Set([`0,0,${w},${h}`]);
+      const shortSide = Math.min(w, h);
+      const longSide = Math.max(w, h);
+
+      if (mode === 'image') {
+        // Level 1: Overlapping ~square windows covering full width/height without clipping single-row hands
+        addGridPass(tiles, seenKeys, w, h, shortSide * 0.95, shortSide * 0.95, 0.45);
+        // Level 2 & 3: Finer overlapping tiles for large / crowded / multi-row group photos
+        if (longSide >= 800 && shortSide >= 650) {
+          addGridPass(tiles, seenKeys, w, h, shortSide * 0.70, shortSide * 0.70, 0.48);
+          const fine = Math.max(360, shortSide * 0.48);
+          addGridPass(tiles, seenKeys, w, h, fine, fine, 0.45);
+        }
+      } else {
+        // Real-time stream (webcam/video): full frame + fast overlapping square-ish windows across wide/tall axis
+        if (longSide > shortSide * 1.15) {
+          addGridPass(tiles, seenKeys, w, h, shortSide * 1.05, shortSide * 1.05, 0.55);
+        }
+      }
+      return tiles;
+    }
+
+    function mergeDetectionsPx(allHands) {
+      allHands.sort((a, b) => (a.clipped - b.clipped) || (b.score - a.score) || (b.area - a.area));
+      const kept = [];
+      for (const cand of allHands) {
+        let dup = false;
+        for (const k of kept) {
+          const distPx = Math.hypot(cand.cxPx - k.cxPx, cand.cyPx - k.cyPx);
+          const scaleThresh = Math.max(24, Math.max(cand.scalePx, k.scalePx) * 0.65);
+          if (distPx < scaleThresh) { dup = true; break; }
+
+          const ix0 = Math.max(cand.minX, k.minX), iy0 = Math.max(cand.minY, k.minY);
+          const ix1 = Math.min(cand.maxX, k.maxX), iy1 = Math.min(cand.maxY, k.maxY);
+          if (ix1 > ix0 && iy1 > iy0) {
+            const inter = (ix1 - ix0) * (iy1 - iy0);
+            const minArea = Math.max(1, Math.min(cand.area, k.area));
+            if (inter / minArea > 0.42) { dup = true; break; }
+          }
+        }
+        if (!dup) kept.push(cand);
+      }
+      return kept;
+    }
+
+    function createTasksVisionAdapter(landmarker) {
+      let resultCb = null;
+      const tileCanvas = document.createElement('canvas');
+      const tileCtx = tileCanvas.getContext('2d');
+
+      return {
+        setOptions() {},
+        onResults(cb) { resultCb = cb; },
+        initialize() { return Promise.resolve(); },
+        close() { try { landmarker.close(); } catch (e) {} },
+        async send({ image }) {
+          const [w, h] = getSourceDimensions(image);
+          if (!w || !h) return;
+
+          const tiles = buildMultiHandTiles(w, h, currentMode);
+          const collected = [];
+
+          for (const tile of tiles) {
+            if (tileCanvas.width !== tile.w || tileCanvas.height !== tile.h) {
+              tileCanvas.width = tile.w;
+              tileCanvas.height = tile.h;
+            }
+            tileCtx.drawImage(image, tile.x, tile.y, tile.w, tile.h, 0, 0, tile.w, tile.h);
+            const res = landmarker.detect(tileCanvas);
+            const lmsList = res?.landmarks || [];
+            const handList = res?.handedness || [];
+
+            for (let i = 0; i < lmsList.length; i++) {
+              const rawLms = lmsList[i];
+              let tMinX = 1, tMinY = 1, tMaxX = 0, tMaxY = 0;
+              for (const pt of rawLms) {
+                if (pt.x < tMinX) tMinX = pt.x;
+                if (pt.y < tMinY) tMinY = pt.y;
+                if (pt.x > tMaxX) tMaxX = pt.x;
+                if (pt.y > tMaxY) tMaxY = pt.y;
+              }
+              const clipped = (
+                (tile.x > 0 && tMinX < 0.03) ||
+                (tile.x + tile.w < w && tMaxX > 0.97) ||
+                (tile.y > 0 && tMinY < 0.03) ||
+                (tile.y + tile.h < h && tMaxY > 0.97)
+              ) ? 1 : 0;
+
+              const mapped = rawLms.map(pt => ({
+                x: (tile.x + pt.x * tile.w) / w,
+                y: (tile.y + pt.y * tile.h) / h,
+                z: (pt.z || 0) * (tile.w / w)
+              }));
+
+              let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+              for (const pt of mapped) {
+                const px = pt.x * w, py = pt.y * h;
+                if (px < minX) minX = px; if (py < minY) minY = py;
+                if (px > maxX) maxX = px; if (py > maxY) maxY = py;
+              }
+              const area = Math.max(1, (maxX - minX) * (maxY - minY));
+              const cxPx = ((mapped[0].x + mapped[5].x + mapped[9].x + mapped[17].x) / 4) * w;
+              const cyPx = ((mapped[0].y + mapped[5].y + mapped[9].y + mapped[17].y) / 4) * h;
+              const scalePx = Math.hypot((mapped[9].x - mapped[0].x) * w, (mapped[9].y - mapped[0].y) * h);
+              const cat = handList[i]?.[0]?.categoryName || 'Right';
+              // Align handedness convention with legacy @mediapipe/hands used by renderHandOverlay
+              const label = cat === 'Left' ? 'Right' : 'Left';
+              const score = handList[i]?.[0]?.score ?? 0.5;
+
+              collected.push({ lms: mapped, label, score, cxPx, cyPx, scalePx, minX, minY, maxX, maxY, area, clipped });
+            }
+          }
+
+          const merged = mergeDetectionsPx(collected);
+          const payload = {
+            multiHandLandmarks: merged.map(m => m.lms),
+            multiHandedness: merged.map(m => ({ label: m.label, score: m.score }))
+          };
+          if (typeof resultCb === 'function') resultCb(payload);
+        }
+      };
+    }
+
+    // Initialize MediaPipe HandLandmarker with multi-hand adaptive scanning (falls back to Hands if preloaded)
+    async function initDetector() {
       try {
-        handsDetector = new Hands({
-          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-        });
-
-        handsDetector.setOptions({
-          maxNumHands: 2,
-          modelComplexity: 1,
-          minDetectionConfidence: 0.55,
-          minTrackingConfidence: 0.50
-        });
-
-        handsDetector.onResults(onDetectionResults);
-        return handsDetector.initialize().then(() => {
+        if (typeof Hands === 'function') {
+          handsDetector = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+          });
+          handsDetector.setOptions({
+            maxNumHands: 64,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.30,
+            minTrackingConfidence: 0.35
+          });
+          handsDetector.onResults(onDetectionResults);
+          await handsDetector.initialize();
           detectorReady = true;
           console.log('[Ridgera] MediaPipe Hands Model Ready');
+          if (currentMode === 'image' && staticImage.src) processStaticImage();
+          return;
+        }
+
+        const vision = await import(TASKS_VISION_URL);
+        const fileset = await vision.FilesetResolver.forVisionTasks(TASKS_WASM_DIR);
+        const landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: HAND_LANDMARKER_MODEL,
+            delegate: 'CPU'
+          },
+          runningMode: 'IMAGE',
+          numHands: 64,
+          minHandDetectionConfidence: 0.32,
+          minHandPresenceConfidence: 0.45,
+          minTrackingConfidence: 0.35
         });
+
+        handsDetector = createTasksVisionAdapter(landmarker);
+        handsDetector.onResults(onDetectionResults);
+        await handsDetector.initialize();
+        detectorReady = true;
+        console.log('[Ridgera] MediaPipe Multi-Hand Landmarker Ready');
+        if (currentMode === 'image' && staticImage.src) processStaticImage();
       } catch (e) {
         console.error('MediaPipe initialization error:', e);
-        return Promise.reject(e);
+        throw e;
       }
     }
 
@@ -2185,7 +2364,11 @@
       metricsText.innerText = `${canvas.width}x${canvas.height}`;
 
       ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
-      if (handsDetector && detectorReady) handsDetector.send({ image: staticImage });
+      if (handsDetector && detectorReady) {
+        handsDetector.send({ image: staticImage });
+      } else {
+        statusText.innerText = 'Loading Hand Detector...';
+      }
     }
 
     function triggerVideoPicker() { videoInput.click(); }
@@ -2406,7 +2589,7 @@
     // 3D Hand Overlay & Enhanced Thumb Opposition
     // =======================================================================
     function renderHandOverlay(results) {
-      if (!results || !results.multiHandLandmarks || !results.multiHandedness) return;
+      if (!results || !results.multiHandLandmarks) return;
 
       let protectedCount = 0;
 
@@ -2415,7 +2598,7 @@
 
       for (let i = 0; i < results.multiHandLandmarks.length; i++) {
         const lms = results.multiHandLandmarks[i];
-        const handLabel = results.multiHandedness[i]?.label || 'Right';
+        const handLabel = results.multiHandedness?.[i]?.label || 'Right';
 
         // Isotropic pixel-space 3D coordinates (MediaPipe normalizes x & z by width, y by height)
         function p3d(idx) {
