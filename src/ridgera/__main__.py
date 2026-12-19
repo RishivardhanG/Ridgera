@@ -30,9 +30,9 @@ def create_parser() -> argparse.ArgumentParser:
     img_parser.add_argument(
         "--strategy",
         "-s",
-        choices=["blur", "pixelate", "noise"],
+        choices=["blur", "pixelate", "noise", "disrupt", "smooth"],
         default="blur",
-        help="Ridge scrambling strategy (default: blur)",
+        help="Ridge protection strategy (default: blur)",
     )
     img_parser.add_argument(
         "--backend",
@@ -55,9 +55,9 @@ def create_parser() -> argparse.ArgumentParser:
     vid_parser.add_argument(
         "--strategy",
         "-s",
-        choices=["blur", "pixelate", "noise"],
+        choices=["blur", "pixelate", "noise", "disrupt", "smooth"],
         default="blur",
-        help="Ridge scrambling strategy (default: blur)",
+        help="Ridge protection strategy (default: blur)",
     )
     vid_parser.add_argument(
         "--backend",

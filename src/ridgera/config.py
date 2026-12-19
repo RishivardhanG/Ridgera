@@ -45,7 +45,7 @@ class DetectionConfig:
 class ProtectionConfig:
     """Configuration for fingertip ridge scrambling."""
 
-    # Scrambling strategy: "blur", "pixelate", "noise"
+    # Scrambling strategy: "blur", "pixelate", "noise", "disrupt", "smooth"
     strategy: str = "blur"
 
     # Radius multiplier for expanding the affected fingertip region
@@ -76,6 +76,12 @@ class ProtectionConfig:
 
     # Additive micro-ridge amplitude (0.0 keeps pure sub-pixel phase shifts with zero grid lines)
     disrupt_ridge_amp: float = 0.0
+
+    # Natural dermal smoothing micro-pore grain standard deviation (in Lab L* units)
+    smooth_grain_sigma: float = 1.6
+
+    # Skin color distance threshold (Lab delta) for edge-aware smoothing mask
+    smooth_skin_threshold: float = 34.0
 
 
 @dataclass

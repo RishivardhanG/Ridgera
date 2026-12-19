@@ -296,3 +296,66 @@ def test_enhanced_blur_irreversible_ridge_suppression(textured_test_frame, singl
     assert suppression > 0.90
 
 
+def test_natural_smooth_preserves_skin_and_resists_recovery():
+    """Verify natural smooth strategy preserves dimensions, skin color, edges, and defeats CLAHE recovery."""
+    import cv2
+
+    h, w = 240, 240
+    bg = np.full((h, w, 3), (38, 42, 48), dtype=np.float32)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dist_cap = np.sqrt(((xx - 120.0) / 56.0) ** 2 + (np.where(yy < 120.0, (yy - 120.0) / 72.0, 0.0)) ** 2)
+    finger_mask = np.clip((1.0 - dist_cap) * 18.0, 0.0, 1.0)[:, :, None]
+
+    skin = np.full((h, w, 3), (132.0, 166.0, 214.0), dtype=np.float32)
+    r_pad = np.hypot(xx - 120.0, yy - 110.0)
+    pad_weight = np.clip(1.0 - (r_pad / 48.0) ** 2, 0.0, 1.0) ** 1.4
+    ridge_signal = (np.sin(0.92 * r_pad) * 12.0) * pad_weight
+    frame = np.clip(finger_mask * (skin + ridge_signal[:, :, None]) + (1.0 - finger_mask) * bg, 0, 255).astype(np.uint8)
+
+    region = FingertipRegion(center=(120, 110), radius=46, bbox=(74, 64, 92, 92), confidence=0.95, frame_index=0)
+    config = ProtectionConfig(strategy="smooth", feather_radius=4)
+    protected, result = protect_frame(frame, [region], config=config)
+
+    assert result.strategy_used == "smooth"
+    assert protected.shape == frame.shape
+    assert protected.dtype == np.uint8
+
+    # Pixels strictly outside the padded mask remain byte-identical
+    outside = r_pad > (region.radius * config.region_padding + config.feather_radius * 2)
+    assert np.array_equal(protected[outside], frame[outside])
+
+    # Skin chroma in CIE Lab remains faithful (DeltaE < 2.0) inside pad core
+    core = r_pad <= (region.radius * 0.55)
+    lab_orig = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB).astype(np.float32)
+    lab_prot = cv2.cvtColor(protected, cv2.COLOR_BGR2LAB).astype(np.float32)
+    delta_chroma = np.mean(np.hypot(lab_prot[core, 1] - lab_orig[core, 1], lab_prot[core, 2] - lab_orig[core, 2]))
+    assert delta_chroma < 2.0
+
+    # Forensic CLAHE + bandpass attack should fail to recover original ridges (NCC < 0.25)
+    gray = cv2.cvtColor(protected, cv2.COLOR_BGR2GRAY)
+    clahe = cv2.createCLAHE(clipLimit=10.0, tileGridSize=(8, 8)).apply(gray).astype(np.float32)
+    bp = cv2.GaussianBlur(clahe, (0, 0), 1.2) - cv2.GaussianBlur(clahe, (0, 0), 4.5)
+    a = bp[core] - np.mean(bp[core])
+    b = ridge_signal[core] - np.mean(ridge_signal[core])
+    ncc = float(np.dot(a, b) / max(1e-6, np.linalg.norm(a) * np.linalg.norm(b)))
+    assert abs(ncc) < 0.25
+
+
+def test_natural_smooth_grayscale_and_cli_choices(tmp_path):
+    """Verify smooth works on grayscale arrays and is accepted alongside disrupt by CLI parser."""
+    from ridgera.__main__ import create_parser
+
+    gray = np.full((120, 120), 150, dtype=np.uint8)
+    region = FingertipRegion(center=(60, 60), radius=20, bbox=(40, 40, 40, 40), confidence=0.9, frame_index=0)
+    protected, result = protect_frame(gray, [region], strategy="smooth")
+    assert protected.shape == gray.shape
+    assert result.strategy_used == "smooth"
+
+    parser = create_parser()
+    args_img = parser.parse_args(["protect-image", "-i", "in.png", "-o", "out.png", "-s", "smooth"])
+    assert args_img.strategy == "smooth"
+    args_vid = parser.parse_args(["protect-video", "-i", "in.mp4", "-o", "out.mp4", "-s", "disrupt"])
+    assert args_vid.strategy == "disrupt"
+
+
+

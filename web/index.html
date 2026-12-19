@@ -101,6 +101,7 @@
     }
 
     .curtain-overlay.is-done {
+      display: none;
       visibility: hidden;
       pointer-events: none;
     }
@@ -323,15 +324,7 @@
       max-width: 620px;
       margin-bottom: 1rem;
       line-height: 1.65;
-    }
-
-    .hero-note {
-      font-size: 0.84rem;
-      color: var(--text-subtle);
-      max-width: 600px;
       margin-bottom: 2rem;
-      padding-left: 0.85rem;
-      border-left: 2px solid var(--border);
     }
 
     .hero-actions {
@@ -711,15 +704,6 @@
     .orbital-stage-card.is-active {
       display: block;
       animation: orbitalCardIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .stage-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 0.55rem;
-      letter-spacing: 0.05em;
     }
 
     .stage-title {
@@ -1283,9 +1267,7 @@
       .orbital-node,
       .orbital-node-dot,
       .orbital-node-label,
-      .btn,
-      .use-card,
-      .method-card {
+      .btn {
         transition: none !important;
         animation: none !important;
       }
@@ -1614,9 +1596,10 @@
         <div class="control-group">
           <span class="control-label">Method</span>
           <select id="strategy-select" class="select-dropdown" aria-label="Protection method">
-            <option value="aesthetic" selected>Aesthetic Stealth (Camera-Adaptive)</option>
-            <option value="blur">Enhanced Gaussian Blur</option>
+            <option value="smooth" selected>Natural Smooth (Baby-Skin)</option>
+            <option value="aesthetic">Aesthetic Stealth (Camera-Adaptive)</option>
             <option value="disrupt">Sub-Pixel Disruption</option>
+            <option value="blur">Enhanced Gaussian Blur</option>
             <option value="pixelate">Pixelate Mosaic</option>
           </select>
 
@@ -1639,13 +1622,13 @@
         </div>
 
         <div class="control-group" id="action-buttons">
-          <button class="btn btn-secondary" id="btn-camera-toggle">Stop Camera</button>
-          <button class="btn btn-primary" id="btn-action-primary">Snapshot</button>
+          <button class="btn btn-secondary" onclick="toggleCamera()">Start Camera</button>
+          <button class="btn btn-primary" onclick="captureSnapshot()" disabled>Capture Snapshot</button>
         </div>
       </div>
 
       <div class="studio-helper-bar">
-        <span>Tip: Uncheck Wireframe &amp; Green Centerer to inspect clean output before saving or exporting.</span>
+        <span>Tip: Wireframe &amp; Green Centerer stay on preview only — downloads and exports are always clean.</span>
         <span>0 network uploads · MIT Open Source</span>
       </div>
     </div>
@@ -1720,14 +1703,26 @@
       const ORBIT_RADIUS = 212;
       const STEP_ANGLE_DEG = 25;
       let lastActiveIdx = -1;
+      let lastOrbitFloat = -1;
+      let cachedSectionTop = 0;
+      let cachedScrollable = 1;
+      let isDesktopOrbit = false;
 
-      function syncDesktopEyebrow() {
-        if (!eyebrowDesktop) return;
-        eyebrowDesktop.style.display = window.innerWidth <= 960 || prefersReducedMotion ? 'none' : 'block';
+      function measureOrbitalLayout() {
+        isDesktopOrbit = window.innerWidth > 960 && !prefersReducedMotion;
+        if (eyebrowDesktop) {
+          eyebrowDesktop.style.display = isDesktopOrbit ? 'block' : 'none';
+        }
+        if (orbitalSection) {
+          cachedSectionTop = window.scrollY + orbitalSection.getBoundingClientRect().top;
+          cachedScrollable = Math.max(1, orbitalSection.offsetHeight - window.innerHeight);
+        }
       }
 
       function renderOrbitAt(activeFloat) {
         const clampedFloat = Math.max(0, Math.min(3, activeFloat));
+        if (Math.abs(clampedFloat - lastOrbitFloat) < 0.002) return;
+        lastOrbitFloat = clampedFloat;
         const activeIdx = Math.round(clampedFloat);
 
         orbitalNodes.forEach((node, idx) => {
@@ -1753,33 +1748,23 @@
         }
       }
 
-      function getOrbitalProgress() {
-        if (!orbitalSection) return 0;
-        const rect = orbitalSection.getBoundingClientRect();
-        const scrollable = Math.max(1, orbitalSection.offsetHeight - window.innerHeight);
-        const passed = -rect.top;
-        return Math.max(0, Math.min(1, passed / scrollable));
-      }
-
       function updateOrbitalFromScroll() {
-        syncDesktopEyebrow();
-        if (prefersReducedMotion || window.innerWidth <= 960) return;
-        const p = getOrbitalProgress();
-        // Slight dwell on start and end so steps 01 & 04 settle nicely at 3 o'clock
+        if (!isDesktopOrbit || !orbitalSection) return;
+        const passed = window.scrollY - cachedSectionTop;
+        const p = Math.max(0, Math.min(1, passed / cachedScrollable));
         const eased = Math.max(0, Math.min(1, (p - 0.06) / 0.88));
         renderOrbitAt(eased * 3);
       }
 
       function scrollToStep(idx) {
-        if (!orbitalSection || window.innerWidth <= 960 || prefersReducedMotion) {
+        if (!orbitalSection || !isDesktopOrbit) {
           renderOrbitAt(idx);
           return;
         }
-        const scrollable = Math.max(1, orbitalSection.offsetHeight - window.innerHeight);
+        measureOrbitalLayout();
         const targetProgress = 0.06 + (idx / 3) * 0.88;
-        const sectionTop = window.scrollY + orbitalSection.getBoundingClientRect().top;
         window.scrollTo({
-          top: sectionTop + scrollable * targetProgress,
+          top: cachedSectionTop + cachedScrollable * targetProgress,
           behavior: 'smooth'
         });
       }
@@ -1798,22 +1783,29 @@
         });
       });
 
+      measureOrbitalLayout();
       if (!prefersReducedMotion) {
         let ticking = false;
         window.addEventListener(
           'scroll',
           () => {
-            if (!ticking) {
-              requestAnimationFrame(() => {
-                updateOrbitalFromScroll();
-                ticking = false;
-              });
-              ticking = true;
-            }
+            if (!isDesktopOrbit || ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => {
+              updateOrbitalFromScroll();
+              ticking = false;
+            });
           },
           { passive: true }
         );
-        window.addEventListener('resize', updateOrbitalFromScroll, { passive: true });
+        window.addEventListener(
+          'resize',
+          () => {
+            measureOrbitalLayout();
+            updateOrbitalFromScroll();
+          },
+          { passive: true }
+        );
       }
       renderOrbitAt(0);
       updateOrbitalFromScroll();
@@ -1845,6 +1837,7 @@
     // Elements
     const canvas = document.getElementById('output-canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const canvasContainer = document.getElementById('canvas-container');
     const webcamVideo = document.getElementById('webcam-video');
     const staticImage = document.getElementById('static-image');
     const staticVideo = document.getElementById('static-video');
@@ -1861,16 +1854,31 @@
     const statusText = document.getElementById('stage-status-text');
     const metricsText = document.getElementById('stage-metrics');
     const actionButtons = document.getElementById('action-buttons');
-    const btnCameraToggle = document.getElementById('btn-camera-toggle');
-    const btnActionPrimary = document.getElementById('btn-action-primary');
+    const tabButtons = document.querySelectorAll('.tab-btn');
 
     webcamVideo.muted = true;
     webcamVideo.defaultMuted = true;
 
+    let lastStatusText = '';
+    let lastMetricsText = '';
+    function setStatusText(next) {
+      if (lastStatusText !== next) {
+        lastStatusText = next;
+        statusText.textContent = next;
+      }
+    }
+    function setMetricsText(next) {
+      if (lastMetricsText !== next) {
+        lastMetricsText = next;
+        metricsText.textContent = next;
+      }
+    }
+
     if (fieldSlider && fieldVal) {
       fieldSlider.addEventListener('input', (e) => {
         fieldVal.textContent = parseFloat(e.target.value).toFixed(2) + 'x';
-        if (currentMode === 'image') processStaticImage();
+        overlayDirty = true;
+        if (currentMode === 'image') redrawStaticImageFromCache();
       });
     }
 
@@ -1879,21 +1887,75 @@
     let isCameraActive = false;
     let isProcessingFrame = false;
     let cameraAnimationId = null;
+    let cameraRequestToken = 0;
     let handsDetector = null;
     let detectorReady = false;
     let latestResults = null;
+    let lastDetectedImageSrc = '';
+    let lastInferenceVideoTime = -1;
+    let lastPaintedVideoTime = -1;
+    let overlayDirty = true;
 
     let isVideoPlaying = false;
     let isExportingVideo = false;
+    let exportCancelled = false;
     let videoProcessingFrame = false;
     let videoAnimationId = null;
 
+    let activeImageUrl = null;
+    let activeVideoUrl = null;
     let frameRateCounter = [];
     let mediaRecorder = null;
     let recordedVideoChunks = [];
 
-    // PolyU Reference Ridge Seed (Persistent per-session so patterns look natural without frame jitter)
+    // Offscreen export canvas (always renders clean protected output without wireframe/centerer)
+    const exportCanvas = document.createElement('canvas');
+    const exportCtx = exportCanvas.getContext('2d', { willReadFrequently: true });
+
+    // Reusable typed scratch buffers for finger patch processing (avoids per-frame GC churn)
+    let _bufCap = 0;
+    let _srcCopyBuf = new Uint8ClampedArray(0);
+    let _horizRGB = new Float32Array(0);
+    let _horizW = new Float32Array(0);
+    let _skinMaskBuf = new Float32Array(0);
+    function ensureScratchBuffers(pixelCount) {
+      if (pixelCount <= _bufCap) return;
+      _bufCap = pixelCount;
+      _srcCopyBuf = new Uint8ClampedArray(pixelCount * 4);
+      _horizRGB = new Float32Array(pixelCount * 3);
+      _horizW = new Float32Array(pixelCount);
+      _skinMaskBuf = new Float32Array(pixelCount);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    // PolyU Reference Ridge Seed + 64x64 zero-mean spatial grain lookup table (zero Math.sin in inner loop)
     let sessionRidgeSeed = Math.random() * 1000;
+    const _grainLUT = new Float32Array(4096);
+    (function buildGrainLUT() {
+      const hash2 = (x, y, s) => {
+        const h = Math.sin(x * 12.9898 + y * 78.233 + s * 0.137) * 43758.5453;
+        return (h - Math.floor(h)) * 2.0 - 1.0;
+      };
+      let mean = 0;
+      for (let y = 0; y < 64; y++) {
+        for (let x = 0; x < 64; x++) {
+          const n0 = hash2(x, y, sessionRidgeSeed);
+          const n1 = hash2((x + 1) & 63, y, sessionRidgeSeed);
+          const n2 = hash2(x, (y + 1) & 63, sessionRidgeSeed);
+          const n3 = hash2(x >> 1, y >> 1, sessionRidgeSeed + 19.3);
+          const v = 0.45 * n0 + 0.20 * n1 + 0.20 * n2 + 0.35 * n3;
+          _grainLUT[(y << 6) | x] = v;
+          mean += v;
+        }
+      }
+      mean /= 4096;
+      for (let i = 0; i < 4096; i++) _grainLUT[i] -= mean;
+    })();
 
     // 21 Landmark Hand Bones
     const fingerBones = {
@@ -1987,85 +2049,248 @@
       return kept;
     }
 
-    function createTasksVisionAdapter(landmarker) {
+    function detectPreferredDelegate() {
+      try {
+        const testCanvas = document.createElement('canvas');
+        const gl = testCanvas.getContext('webgl2');
+        if (!gl) return 'CPU';
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+        if (/SwiftShader|llvmpipe|softpipe|Microsoft Basic Render/i.test(renderer)) return 'CPU';
+        return 'GPU';
+      } catch (e) {
+        return 'CPU';
+      }
+    }
+
+    function isPlausibleHandGeometry(lms, w, h) {
+      if (!lms || lms.length < 21) return false;
+      const dx = (i, j) => (lms[i].x - lms[j].x) * w;
+      const dy = (i, j) => (lms[i].y - lms[j].y) * h;
+      const dist = (i, j) => Math.hypot(dx(i, j), dy(i, j));
+
+      const palmLen = dist(0, 9);
+      const palmW = dist(5, 17);
+      const minSide = Math.min(w, h);
+      if (palmLen < Math.max(12, minSide * 0.022) || palmW < Math.max(6, minSide * 0.010)) return false;
+
+      const ratioWL = palmW / palmLen;
+      if (ratioWL < 0.14 || ratioWL > 2.10) return false;
+
+      // Knuckles 17 -> 13 -> 9 -> 5 must progress monotonically along the palm width axis
+      const ux = (lms[5].x - lms[17].x) * w;
+      const uy = (lms[5].y - lms[17].y) * h;
+      const uLenSq = ux * ux + uy * uy;
+      if (uLenSq < 1) return false;
+      const t13 = (dx(13, 17) * ux + dy(13, 17) * uy) / uLenSq;
+      const t9 = (dx(9, 17) * ux + dy(9, 17) * uy) / uLenSq;
+      if (t13 < -0.12 || t9 < t13 - 0.12 || t9 > 1.12) return false;
+
+      // Reject collapsed knuckles or non-anatomical finger bone explosion
+      const minStep = Math.min(dist(5, 9), dist(9, 13), dist(13, 17)) / palmW;
+      if (minStep < 0.10) return false;
+
+      const maxTipRatio = Math.max(dist(5, 8), dist(9, 12), dist(13, 16), dist(17, 20)) / palmLen;
+      if (maxTipRatio > 2.35) return false;
+
+      return true;
+    }
+
+    function extractLandmarkerCandidates(res, tileX, tileY, tileW, tileH, fullW, fullH, minScore = 0.62) {
+      const lmsList = res?.landmarks || [];
+      const handList = res?.handedness || [];
+      const out = [];
+      for (let i = 0; i < lmsList.length; i++) {
+        const rawLms = lmsList[i];
+        const score = handList[i]?.[0]?.score ?? 0;
+        if (score < minScore) continue;
+
+        let tMinX = 1, tMinY = 1, tMaxX = 0, tMaxY = 0;
+        for (const pt of rawLms) {
+          if (pt.x < tMinX) tMinX = pt.x;
+          if (pt.y < tMinY) tMinY = pt.y;
+          if (pt.x > tMaxX) tMaxX = pt.x;
+          if (pt.y > tMaxY) tMaxY = pt.y;
+        }
+        const clipped = (
+          (tileX > 0 && tMinX < 0.03) ||
+          (tileX + tileW < fullW && tMaxX > 0.97) ||
+          (tileY > 0 && tMinY < 0.03) ||
+          (tileY + tileH < fullH && tMaxY > 0.97)
+        ) ? 1 : 0;
+
+        const mapped = rawLms.map(pt => ({
+          x: (tileX + pt.x * tileW) / fullW,
+          y: (tileY + pt.y * tileH) / fullH,
+          z: (pt.z || 0) * (tileW / fullW)
+        }));
+        if (!isPlausibleHandGeometry(mapped, fullW, fullH)) continue;
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const pt of mapped) {
+          const px = pt.x * fullW, py = pt.y * fullH;
+          if (px < minX) minX = px; if (py < minY) minY = py;
+          if (px > maxX) maxX = px; if (py > maxY) maxY = py;
+        }
+        const area = Math.max(1, (maxX - minX) * (maxY - minY));
+        const cxPx = ((mapped[0].x + mapped[5].x + mapped[9].x + mapped[17].x) / 4) * fullW;
+        const cyPx = ((mapped[0].y + mapped[5].y + mapped[9].y + mapped[17].y) / 4) * fullH;
+        const scalePx = Math.hypot((mapped[9].x - mapped[0].x) * fullW, (mapped[9].y - mapped[0].y) * fullH);
+        const cat = handList[i]?.[0]?.categoryName || 'Right';
+        // Align handedness convention with legacy @mediapipe/hands used by renderHandOverlay
+        const label = cat === 'Left' ? 'Right' : 'Left';
+        out.push({ lms: mapped, label, score, cxPx, cyPx, scalePx, minX, minY, maxX, maxY, area, clipped });
+      }
+      return out;
+    }
+
+    function createTasksVisionAdapter(imageLandmarker, liveLandmarker, isCpuMode = false) {
       let resultCb = null;
       const tileCanvas = document.createElement('canvas');
-      const tileCtx = tileCanvas.getContext('2d');
+      const tileCtx = tileCanvas.getContext('2d', { willReadFrequently: isCpuMode });
+      const thumbCanvas = document.createElement('canvas');
+      thumbCanvas.width = 16;
+      thumbCanvas.height = 9;
+      const thumbCtx = thumbCanvas.getContext('2d', { willReadFrequently: true });
+      const prevThumb = new Uint8ClampedArray(16 * 9 * 4);
+      let hasPrevThumb = false;
+      let lastVideoTs = 0;
+      let liveFrameTick = 0;
+      let supplementTileHands = [];
+      let supplementTimestamp = 0;
+      let prevLiveCandidates = [];
+      let prevLiveTimestamp = 0;
+
+      const resizeTileCanvas = (w, h) => {
+        if (tileCanvas.width !== w || tileCanvas.height !== h) {
+          tileCanvas.width = w;
+          tileCanvas.height = h;
+        }
+      };
+
+      const detectSceneJump = () => {
+        thumbCtx.drawImage(tileCanvas, 0, 0, 16, 9);
+        const cur = thumbCtx.getImageData(0, 0, 16, 9).data;
+        if (!hasPrevThumb) {
+          prevThumb.set(cur);
+          hasPrevThumb = true;
+          return false;
+        }
+        let diffSum = 0;
+        for (let i = 0; i < cur.length; i += 4) {
+          diffSum += Math.abs(cur[i] - prevThumb[i]) + Math.abs(cur[i + 1] - prevThumb[i + 1]) + Math.abs(cur[i + 2] - prevThumb[i + 2]);
+        }
+        prevThumb.set(cur);
+        return (diffSum / (16 * 9 * 3)) > 12;
+      };
 
       return {
         setOptions() {},
         onResults(cb) { resultCb = cb; },
         initialize() { return Promise.resolve(); },
-        close() { try { landmarker.close(); } catch (e) {} },
+        close() {
+          try { imageLandmarker.close(); } catch (e) {}
+          try { if (liveLandmarker && liveLandmarker !== imageLandmarker) liveLandmarker.close(); } catch (e) {}
+        },
         async send({ image }) {
           const [w, h] = getSourceDimensions(image);
           if (!w || !h) return;
 
-          const tiles = buildMultiHandTiles(w, h, currentMode);
+          // Real-time webcam/video fast path: downscale input + strict confidence + geometry filter
+          if (currentMode !== 'image' && liveLandmarker) {
+            const maxDim = isCpuMode ? 448 : 512;
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            const dw = Math.max(160, Math.round(w * scale));
+            const dh = Math.max(120, Math.round(h * scale));
+            resizeTileCanvas(dw, dh);
+            tileCtx.clearRect(0, 0, dw, dh);
+            tileCtx.drawImage(image, 0, 0, dw, dh);
+
+            const sceneJumped = detectSceneJump();
+            if (sceneJumped) supplementTileHands = [];
+
+            const nowMs = Math.max(lastVideoTs + 1, Math.round(performance.now()));
+            lastVideoTs = nowMs;
+            const res = liveLandmarker.detectForVideo(tileCanvas, nowMs);
+            const rawPrimary = extractLandmarkerCandidates(res, 0, 0, w, h, w, h, 0.78);
+            const nowWall = performance.now();
+
+            // Require 2-frame spatial persistence for sub-0.88 candidates to block transient face/background glitches
+            const collected = [];
+            for (const cand of rawPrimary) {
+              if (cand.score >= 0.88) {
+                collected.push(cand);
+              } else if (nowWall - prevLiveTimestamp < 400) {
+                const matchDist = Math.max(40, cand.scalePx * 0.8);
+                if (prevLiveCandidates.some(p => Math.hypot(p.cxPx - cand.cxPx, p.cyPx - cand.cyPx) < matchDist)) {
+                  collected.push(cand);
+                }
+              }
+            }
+            prevLiveCandidates = rawPrimary;
+            prevLiveTimestamp = nowWall;
+
+            liveFrameTick++;
+            // Only scan wide side tiles when 2+ hands are already present (never risks ghosting on face-only frames)
+            if (rawPrimary.length === 0) {
+              supplementTileHands = [];
+            } else if (imageLandmarker && rawPrimary.length >= 2 && Math.max(w, h) > Math.min(w, h) * 1.15 && (liveFrameTick % 18 === 0)) {
+              const side = Math.min(w, h);
+              const isLandscape = w >= h;
+              const passIdx = Math.floor(liveFrameTick / 18) % 2;
+              const tx = isLandscape ? (passIdx === 0 ? 0 : Math.max(0, w - side)) : 0;
+              const ty = isLandscape ? 0 : (passIdx === 0 ? 0 : Math.max(0, h - side));
+              const cropSize = 320;
+              resizeTileCanvas(cropSize, cropSize);
+              tileCtx.clearRect(0, 0, cropSize, cropSize);
+              tileCtx.drawImage(image, tx, ty, side, side, 0, 0, cropSize, cropSize);
+              const tileRes = imageLandmarker.detect(tileCanvas);
+              supplementTileHands = extractLandmarkerCandidates(tileRes, tx, ty, side, side, w, h, 0.82);
+              supplementTimestamp = nowWall;
+            } else if (nowWall - supplementTimestamp > 350) {
+              supplementTileHands = [];
+            }
+
+            if (supplementTileHands.length > 0) {
+              for (const extra of supplementTileHands) collected.push(extra);
+            }
+
+            const merged = mergeDetectionsPx(collected);
+            if (typeof resultCb === 'function') {
+              resultCb({
+                multiHandLandmarks: merged.map(m => m.lms),
+                multiHandedness: merged.map(m => ({ label: m.label, score: m.score }))
+              });
+            }
+            return;
+          }
+
+          // Static Image high-accuracy multi-scale tiled mode (supports 10+ hands in dense group photos)
+          const tiles = buildMultiHandTiles(w, h, 'image');
           const collected = [];
-
           for (const tile of tiles) {
-            if (tileCanvas.width !== tile.w || tileCanvas.height !== tile.h) {
-              tileCanvas.width = tile.w;
-              tileCanvas.height = tile.h;
-            }
-            tileCtx.drawImage(image, tile.x, tile.y, tile.w, tile.h, 0, 0, tile.w, tile.h);
-            const res = landmarker.detect(tileCanvas);
-            const lmsList = res?.landmarks || [];
-            const handList = res?.handedness || [];
-
-            for (let i = 0; i < lmsList.length; i++) {
-              const rawLms = lmsList[i];
-              let tMinX = 1, tMinY = 1, tMaxX = 0, tMaxY = 0;
-              for (const pt of rawLms) {
-                if (pt.x < tMinX) tMinX = pt.x;
-                if (pt.y < tMinY) tMinY = pt.y;
-                if (pt.x > tMaxX) tMaxX = pt.x;
-                if (pt.y > tMaxY) tMaxY = pt.y;
-              }
-              const clipped = (
-                (tile.x > 0 && tMinX < 0.03) ||
-                (tile.x + tile.w < w && tMaxX > 0.97) ||
-                (tile.y > 0 && tMinY < 0.03) ||
-                (tile.y + tile.h < h && tMaxY > 0.97)
-              ) ? 1 : 0;
-
-              const mapped = rawLms.map(pt => ({
-                x: (tile.x + pt.x * tile.w) / w,
-                y: (tile.y + pt.y * tile.h) / h,
-                z: (pt.z || 0) * (tile.w / w)
-              }));
-
-              let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-              for (const pt of mapped) {
-                const px = pt.x * w, py = pt.y * h;
-                if (px < minX) minX = px; if (py < minY) minY = py;
-                if (px > maxX) maxX = px; if (py > maxY) maxY = py;
-              }
-              const area = Math.max(1, (maxX - minX) * (maxY - minY));
-              const cxPx = ((mapped[0].x + mapped[5].x + mapped[9].x + mapped[17].x) / 4) * w;
-              const cyPx = ((mapped[0].y + mapped[5].y + mapped[9].y + mapped[17].y) / 4) * h;
-              const scalePx = Math.hypot((mapped[9].x - mapped[0].x) * w, (mapped[9].y - mapped[0].y) * h);
-              const cat = handList[i]?.[0]?.categoryName || 'Right';
-              // Align handedness convention with legacy @mediapipe/hands used by renderHandOverlay
-              const label = cat === 'Left' ? 'Right' : 'Left';
-              const score = handList[i]?.[0]?.score ?? 0.5;
-
-              collected.push({ lms: mapped, label, score, cxPx, cyPx, scalePx, minX, minY, maxX, maxY, area, clipped });
-            }
+            const tileScale = Math.min(1, 960 / Math.max(tile.w, tile.h));
+            const tw = Math.max(160, Math.round(tile.w * tileScale));
+            const th = Math.max(160, Math.round(tile.h * tileScale));
+            resizeTileCanvas(tw, th);
+            tileCtx.drawImage(image, tile.x, tile.y, tile.w, tile.h, 0, 0, tw, th);
+            const res = imageLandmarker.detect(tileCanvas);
+            const cands = extractLandmarkerCandidates(res, tile.x, tile.y, tile.w, tile.h, w, h, 0.62);
+            for (const c of cands) collected.push(c);
           }
 
           const merged = mergeDetectionsPx(collected);
-          const payload = {
-            multiHandLandmarks: merged.map(m => m.lms),
-            multiHandedness: merged.map(m => ({ label: m.label, score: m.score }))
-          };
-          if (typeof resultCb === 'function') resultCb(payload);
+          if (typeof resultCb === 'function') {
+            resultCb({
+              multiHandLandmarks: merged.map(m => m.lms),
+              multiHandedness: merged.map(m => ({ label: m.label, score: m.score }))
+            });
+          }
         }
       };
     }
 
-    // Initialize MediaPipe HandLandmarker with multi-hand adaptive scanning (falls back to Hands if preloaded)
+    // Initialize MediaPipe HandLandmarker (GPU when hardware-accelerated, safe CPU fallback; VIDEO + IMAGE)
     async function initDetector() {
       try {
         if (typeof Hands === 'function') {
@@ -2075,8 +2300,8 @@
           handsDetector.setOptions({
             maxNumHands: 64,
             modelComplexity: 1,
-            minDetectionConfidence: 0.30,
-            minTrackingConfidence: 0.35
+            minDetectionConfidence: 0.50,
+            minTrackingConfidence: 0.50
           });
           handsDetector.onResults(onDetectionResults);
           await handsDetector.initialize();
@@ -2088,36 +2313,72 @@
 
         const vision = await import(TASKS_VISION_URL);
         const fileset = await vision.FilesetResolver.forVisionTasks(TASKS_WASM_DIR);
-        const landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+        let chosenDelegate = detectPreferredDelegate();
+
+        const createWithOptions = async (runMode, delegateType) => vision.HandLandmarker.createFromOptions(fileset, {
           baseOptions: {
             modelAssetPath: HAND_LANDMARKER_MODEL,
-            delegate: 'CPU'
+            delegate: delegateType
           },
-          runningMode: 'IMAGE',
+          runningMode: runMode,
           numHands: 64,
-          minHandDetectionConfidence: 0.32,
-          minHandPresenceConfidence: 0.45,
-          minTrackingConfidence: 0.35
+          minHandDetectionConfidence: runMode === 'VIDEO' ? 0.52 : 0.36,
+          minHandPresenceConfidence: runMode === 'VIDEO' ? 0.60 : 0.45,
+          minTrackingConfidence: runMode === 'VIDEO' ? 0.55 : 0.45
         });
 
-        handsDetector = createTasksVisionAdapter(landmarker);
+        let imageLandmarker;
+        const probeCanvas = document.createElement('canvas');
+        probeCanvas.width = 160;
+        probeCanvas.height = 160;
+        try {
+          imageLandmarker = await createWithOptions('IMAGE', chosenDelegate);
+          if (chosenDelegate === 'GPU') imageLandmarker.detect(probeCanvas);
+        } catch (gpuErr) {
+          if (imageLandmarker) { try { imageLandmarker.close(); } catch (e) {} }
+          console.warn(`Delegate ${chosenDelegate} unavailable for IMAGE, falling back to CPU:`, gpuErr);
+          chosenDelegate = 'CPU';
+          imageLandmarker = await createWithOptions('IMAGE', 'CPU');
+        }
+
+        let liveLandmarker = null;
+        try {
+          liveLandmarker = await createWithOptions('VIDEO', chosenDelegate);
+          if (chosenDelegate === 'GPU') liveLandmarker.detectForVideo(probeCanvas, 1);
+        } catch (liveErr) {
+          console.warn('VIDEO mode fallback to IMAGE:', liveErr);
+          if (liveLandmarker) { try { liveLandmarker.close(); } catch (e) {} }
+          liveLandmarker = null;
+        }
+
+        handsDetector = createTasksVisionAdapter(imageLandmarker, liveLandmarker, chosenDelegate === 'CPU');
         handsDetector.onResults(onDetectionResults);
         await handsDetector.initialize();
         detectorReady = true;
-        console.log('[Ridgera] MediaPipe Multi-Hand Landmarker Ready');
+        console.log(`[Ridgera] MediaPipe Multi-Hand Landmarker Ready (delegate=${chosenDelegate}, live=${Boolean(liveLandmarker)})`);
         if (currentMode === 'image' && staticImage.src) processStaticImage();
       } catch (e) {
         console.error('MediaPipe initialization error:', e);
-        throw e;
+        detectorReady = false;
+        statusDot.className = 'status-dot standby';
+        setStatusText('Detector Offline — Check Connection');
       }
+    }
+
+    function setWebcamStandbyUI() {
+      statusDot.className = 'status-dot standby';
+      setStatusText('Camera Standby');
+      setMetricsText('Click Start Camera');
+      updateActionBarForWebcam();
     }
 
     function setStudioMode(mode) {
       if (currentMode === mode) return;
       currentMode = mode;
       latestResults = null;
+      frameRateCounter.length = 0;
 
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      tabButtons.forEach(btn => btn.classList.remove('active'));
       document.getElementById(`tab-${mode}`).classList.add('active');
 
       stopCamera();
@@ -2126,30 +2387,33 @@
       videoDropzone.style.display = 'none';
 
       if (mode === 'webcam') {
-        statusDot.className = 'status-dot';
-        statusText.innerText = 'Connecting Camera...';
-        metricsText.innerText = '-- FPS';
-        updateActionBarForWebcam();
-        startCamera();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        setWebcamStandbyUI();
       } else if (mode === 'image') {
         statusDot.className = 'status-dot standby';
-        statusText.innerText = 'Static Image';
-        metricsText.innerText = staticImage.src ? `${canvas.width}x${canvas.height}` : 'No image loaded';
+        setStatusText('Static Image');
+        setMetricsText(staticImage.src ? `${canvas.width}x${canvas.height}` : 'No image loaded');
         imageDropzone.style.display = staticImage.src ? 'none' : 'flex';
         updateActionBarForImage();
         if (staticImage.src) processStaticImage();
       } else if (mode === 'video') {
         statusDot.className = 'status-dot standby';
-        statusText.innerText = 'Video Sequence';
-        metricsText.innerText = staticVideo.src ? `${canvas.width}x${canvas.height}` : 'No video loaded';
+        setStatusText('Video Sequence');
+        setMetricsText(staticVideo.src ? `${canvas.width}x${canvas.height}` : 'No video loaded');
         videoDropzone.style.display = staticVideo.src ? 'none' : 'flex';
         updateActionBarForVideo();
+        if (staticVideo.src && staticVideo.readyState >= 2) {
+          canvas.width = staticVideo.videoWidth || 640;
+          canvas.height = staticVideo.videoHeight || 480;
+          ctx.drawImage(staticVideo, 0, 0, canvas.width, canvas.height);
+        }
       }
     }
 
     let currentSelectedDeviceId = null;
 
     async function populateCameraDevices() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoDevices = devices.filter(d => d.kind === 'videoinput');
@@ -2158,9 +2422,10 @@
 
         if (videoDevices.length > 1) {
           cameraSelect.innerHTML = videoDevices.map((d, idx) => {
-            const label = d.label || `Camera ${idx + 1}`;
+            const label = escapeHtml(d.label || `Camera ${idx + 1}`);
+            const devId = escapeHtml(d.deviceId);
             const isSel = (currentSelectedDeviceId === d.deviceId || (!currentSelectedDeviceId && idx === 0)) ? 'selected' : '';
-            return `<option value="${d.deviceId}" ${isSel}>${label}</option>`;
+            return `<option value="${devId}" ${isSel}>${label}</option>`;
           }).join('');
           cameraSelect.style.display = 'inline-block';
         } else {
@@ -2184,11 +2449,11 @@
         <button class="btn btn-secondary" id="btn-camera-toggle" onclick="toggleCamera()">
           ${isCameraActive ? 'Stop Camera' : 'Start Camera'}
         </button>
-        <button class="btn btn-primary" onclick="captureSnapshot()">
+        <button class="btn btn-primary" onclick="captureSnapshot()" ${isCameraActive ? '' : 'disabled'}>
           Capture Snapshot
         </button>
       `;
-      populateCameraDevices();
+      if (isCameraActive) populateCameraDevices();
     }
 
     function updateActionBarForImage() {
@@ -2210,13 +2475,13 @@
         <button class="btn btn-secondary" id="btn-video-play" onclick="toggleVideoPlayback()" ${staticVideo.src && !isExportingVideo ? '' : 'disabled'}>
           ${isVideoPlaying ? 'Pause' : 'Play Preview'}
         </button>
-        <button class="btn btn-primary" id="btn-video-export-full" onclick="exportFullProtectedVideo()" ${staticVideo.src && !isExportingVideo ? '' : 'disabled'}>
-          ${isExportingVideo ? 'Exporting...' : 'Export Protected Video'}
+        <button class="btn btn-primary" id="btn-video-export-full" onclick="${isExportingVideo ? 'cancelVideoExport()' : 'exportFullProtectedVideo()'}" ${staticVideo.src ? '' : 'disabled'}>
+          ${isExportingVideo ? 'Cancel Export' : 'Export Protected Video'}
         </button>
       `;
     }
 
-    // Instant Camera Loop (Guarantees zero blank screen)
+    // Instant Camera Loop (Skips redundant smoothing work on duplicate video timestamps)
     function processWebcamFrame() {
       if (!isCameraActive || currentMode !== 'webcam') return;
 
@@ -2224,26 +2489,38 @@
       const vh = webcamVideo.videoHeight;
 
       if (vw > 0 && vh > 0) {
-        if (canvas.width !== vw || canvas.height !== vh) {
+        const sizeChanged = (canvas.width !== vw || canvas.height !== vh);
+        if (sizeChanged) {
           canvas.width = vw;
           canvas.height = vh;
+          overlayDirty = true;
         }
 
-        // Draw mirrored camera
-        ctx.save();
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
-        ctx.restore();
+        const vidTime = webcamVideo.currentTime;
+        const isNewVideoFrame = (vidTime === 0) || (vidTime !== lastPaintedVideoTime);
 
-        // Render aesthetic inpainting & wireframe
-        if (latestResults) {
-          renderHandOverlay(latestResults);
+        if (isNewVideoFrame || overlayDirty) {
+          lastPaintedVideoTime = vidTime;
+          overlayDirty = false;
+
+          // Draw mirrored camera
+          ctx.save();
+          ctx.translate(canvas.width, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
+          ctx.restore();
+
+          // Render protection & optional wireframe
+          if (latestResults) {
+            renderHandOverlay(latestResults, ctx, true);
+          }
         }
 
-        // Async inference
-        if (!isProcessingFrame && handsDetector && detectorReady) {
+        // Trigger inference only on new camera frames (avoids burning CPU on duplicate ticks)
+        const needInference = (vidTime === 0) || (vidTime !== lastInferenceVideoTime);
+        if (needInference && !isProcessingFrame && handsDetector && detectorReady) {
           isProcessingFrame = true;
+          lastInferenceVideoTime = vidTime;
           handsDetector.send({ image: webcamVideo })
             .catch(err => console.warn('Inference notice:', err))
             .finally(() => { isProcessingFrame = false; });
@@ -2256,6 +2533,9 @@
     }
 
     async function getCameraStream(targetDeviceId = null) {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw Object.assign(new Error('Camera API requires HTTPS or localhost'), { name: 'UnsupportedBrowserError' });
+      }
       const vidCons = targetDeviceId ? { deviceId: { exact: targetDeviceId } } : {};
 
       try {
@@ -2264,6 +2544,7 @@
           audio: false
         });
       } catch (e1) {
+        if (e1 && (e1.name === 'NotAllowedError' || e1.name === 'SecurityError')) throw e1;
         console.warn('1280x720 unavailable, trying default video:', e1);
       }
 
@@ -2273,15 +2554,29 @@
       });
     }
 
+    function formatCameraError(err) {
+      const name = err?.name || '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') return 'Camera permission denied';
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'No camera device found';
+      if (name === 'NotReadableError' || name === 'TrackStartError') return 'Camera busy in another app';
+      if (name === 'UnsupportedBrowserError') return 'Camera requires HTTPS or localhost';
+      return 'Camera Error: ' + (name || 'Check permissions');
+    }
+
     function startCamera(targetDeviceId = null) {
       if (isCameraActive) return;
       if (targetDeviceId) currentSelectedDeviceId = targetDeviceId;
+      const reqToken = ++cameraRequestToken;
 
       statusDot.className = 'status-dot';
-      statusText.innerText = 'Connecting Camera...';
+      setStatusText('Connecting Camera...');
       updateActionBarForWebcam();
 
       getCameraStream(currentSelectedDeviceId).then(async (stream) => {
+        if (reqToken !== cameraRequestToken || currentMode !== 'webcam') {
+          try { stream.getTracks().forEach(t => t.stop()); } catch (e) { }
+          return;
+        }
         webcamVideo.srcObject = stream;
 
         try {
@@ -2290,27 +2585,36 @@
           console.warn('Webcam direct play notice:', playErr);
         }
 
+        if (reqToken !== cameraRequestToken || currentMode !== 'webcam') {
+          stopCamera();
+          return;
+        }
+
         isCameraActive = true;
         isProcessingFrame = false;
         if (cameraAnimationId) cancelAnimationFrame(cameraAnimationId);
         cameraAnimationId = requestAnimationFrame(processWebcamFrame);
 
         statusDot.className = 'status-dot';
-        statusText.innerText = 'Camera Streaming';
+        setStatusText('Camera Streaming');
         updateActionBarForWebcam();
-        populateCameraDevices();
       }).catch(err => {
+        if (reqToken !== cameraRequestToken) return;
         console.error('Camera access failed:', err);
         statusDot.className = 'status-dot standby';
-        statusText.innerText = 'Camera Error: ' + (err.name || 'Check permissions');
+        setStatusText(formatCameraError(err));
         updateActionBarForWebcam();
       });
     }
 
     function stopCamera() {
+      cameraRequestToken++;
       isCameraActive = false;
       isProcessingFrame = false;
       latestResults = null;
+      lastInferenceVideoTime = -1;
+      lastPaintedVideoTime = -1;
+      overlayDirty = true;
       if (cameraAnimationId) {
         cancelAnimationFrame(cameraAnimationId);
         cameraAnimationId = null;
@@ -2326,28 +2630,36 @@
     function toggleCamera() {
       if (isCameraActive) {
         stopCamera();
-        statusDot.className = 'status-dot standby';
-        statusText.innerText = 'Camera Paused';
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        setWebcamStandbyUI();
       } else {
         startCamera();
       }
-      updateActionBarForWebcam();
     }
 
     // Image & Video File Handlers
     function triggerImagePicker() { imageInput.click(); }
     function handleImageFile(file) {
       if (!file) return;
-      const url = URL.createObjectURL(file);
-      staticImage.src = url;
+      if (activeImageUrl) URL.revokeObjectURL(activeImageUrl);
+      activeImageUrl = URL.createObjectURL(file);
+      latestResults = null;
+      lastDetectedImageSrc = '';
       staticImage.onload = () => {
         imageDropzone.style.display = 'none';
         processStaticImage();
         updateActionBarForImage();
       };
+      staticImage.onerror = () => {
+        statusDot.className = 'status-dot standby';
+        setStatusText('Could not decode image');
+      };
+      staticImage.src = activeImageUrl;
     }
-    imageInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+    imageInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handleImageFile(e.target.files[0]);
+      imageInput.value = '';
+    });
     imageDropzone.addEventListener('dragover', (e) => { e.preventDefault(); imageDropzone.style.borderColor = 'var(--accent)'; });
     imageDropzone.addEventListener('dragleave', () => { imageDropzone.style.borderColor = 'var(--border)'; });
     imageDropzone.addEventListener('drop', (e) => {
@@ -2355,45 +2667,98 @@
       if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
     });
 
+    function redrawStaticImageFromCache() {
+      if (!staticImage.src || !staticImage.complete) return;
+      if (latestResults && lastDetectedImageSrc === staticImage.src) {
+        ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
+        renderHandOverlay(latestResults, ctx, true);
+      } else {
+        processStaticImage();
+      }
+    }
+
     function processStaticImage() {
       if (!staticImage.src) return;
-      canvas.width = staticImage.naturalWidth || 640;
-      canvas.height = staticImage.naturalHeight || 480;
+      const w = staticImage.naturalWidth || 640;
+      const h = staticImage.naturalHeight || 480;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
       statusDot.className = 'status-dot';
-      statusText.innerText = 'Image Processing...';
-      metricsText.innerText = `${canvas.width}x${canvas.height}`;
+      setStatusText('Image Processing...');
+      setMetricsText(`${canvas.width}x${canvas.height}`);
 
       ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
+      if (latestResults && lastDetectedImageSrc === staticImage.src) {
+        renderHandOverlay(latestResults, ctx, true);
+        return;
+      }
       if (handsDetector && detectorReady) {
-        handsDetector.send({ image: staticImage });
+        const srcTag = staticImage.src;
+        handsDetector.send({ image: staticImage }).then(() => {
+          if (currentMode === 'image' && staticImage.src === srcTag) {
+            lastDetectedImageSrc = srcTag;
+          }
+        }).catch(err => console.warn('Static image detection notice:', err));
       } else {
-        statusText.innerText = 'Loading Hand Detector...';
+        setStatusText('Loading Hand Detector...');
       }
     }
 
     function triggerVideoPicker() { videoInput.click(); }
     function handleVideoFile(file) {
       if (!file) return;
-      const url = URL.createObjectURL(file);
-      staticVideo.src = url;
-      staticVideo.load();
+      stopVideo();
+      if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
+      activeVideoUrl = URL.createObjectURL(file);
+      latestResults = null;
       staticVideo.onloadeddata = () => {
         videoDropzone.style.display = 'none';
         canvas.width = staticVideo.videoWidth || 640;
         canvas.height = staticVideo.videoHeight || 480;
-        metricsText.innerText = `${canvas.width}x${canvas.height}`;
+        setMetricsText(`${canvas.width}x${canvas.height}`);
         updateActionBarForVideo();
         ctx.drawImage(staticVideo, 0, 0, canvas.width, canvas.height);
         if (handsDetector && detectorReady) handsDetector.send({ image: staticVideo });
       };
+      staticVideo.onerror = () => {
+        statusDot.className = 'status-dot standby';
+        setStatusText('Could not decode video');
+      };
+      staticVideo.src = activeVideoUrl;
+      staticVideo.load();
     }
-    videoInput.addEventListener('change', (e) => handleVideoFile(e.target.files[0]));
+    videoInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handleVideoFile(e.target.files[0]);
+      videoInput.value = '';
+    });
     videoDropzone.addEventListener('dragover', (e) => { e.preventDefault(); videoDropzone.style.borderColor = 'var(--accent)'; });
     videoDropzone.addEventListener('dragleave', () => { videoDropzone.style.borderColor = 'var(--border)'; });
     videoDropzone.addEventListener('drop', (e) => {
       e.preventDefault(); videoDropzone.style.borderColor = 'var(--border)';
       if (e.dataTransfer.files && e.dataTransfer.files[0]) handleVideoFile(e.dataTransfer.files[0]);
     });
+
+    // Allow drag-and-drop replacement directly onto the canvas viewport in Image/Video mode
+    if (canvasContainer) {
+      canvasContainer.addEventListener('dragover', (e) => {
+        if (currentMode === 'image' || currentMode === 'video') e.preventDefault();
+      });
+      canvasContainer.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        if (currentMode === 'image' || file.type.startsWith('image/')) {
+          e.preventDefault();
+          if (currentMode !== 'image') setStudioMode('image');
+          handleImageFile(file);
+        } else if (currentMode === 'video' || file.type.startsWith('video/')) {
+          e.preventDefault();
+          if (currentMode !== 'video') setStudioMode('video');
+          handleVideoFile(file);
+        }
+      });
+    }
 
     function toggleVideoPlayback() {
       if (!staticVideo.src || isExportingVideo) return;
@@ -2411,15 +2776,31 @@
     }
 
     function stopVideo() {
+      if (isExportingVideo) {
+        exportCancelled = true;
+        finishVideoExport();
+      }
       staticVideo.pause();
       isVideoPlaying = false;
-      if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
+      if (videoAnimationId) {
+        cancelAnimationFrame(videoAnimationId);
+        videoAnimationId = null;
+      }
     }
 
     function runVideoLoop() {
       if (currentMode === 'video' && (isVideoPlaying || isExportingVideo) && !staticVideo.paused && !staticVideo.ended) {
+        if (isExportingVideo) {
+          if (exportCanvas.width !== canvas.width || exportCanvas.height !== canvas.height) {
+            exportCanvas.width = canvas.width;
+            exportCanvas.height = canvas.height;
+          }
+          exportCtx.drawImage(staticVideo, 0, 0, exportCanvas.width, exportCanvas.height);
+          if (latestResults) renderHandOverlay(latestResults, exportCtx, false);
+        }
+
         ctx.drawImage(staticVideo, 0, 0, canvas.width, canvas.height);
-        if (latestResults) renderHandOverlay(latestResults);
+        if (latestResults) renderHandOverlay(latestResults, ctx, true);
 
         if (!videoProcessingFrame && staticVideo.readyState >= 2 && handsDetector && detectorReady) {
           videoProcessingFrame = true;
@@ -2429,7 +2810,7 @@
             videoProcessingFrame = false;
             if (isExportingVideo) {
               const pct = Math.min(100, Math.round((staticVideo.currentTime / (staticVideo.duration || 1)) * 100));
-              metricsText.innerText = `Exporting: ${pct}% • ${canvas.width}x${canvas.height}`;
+              setMetricsText(`Exporting: ${pct}% • ${canvas.width}x${canvas.height}`);
             }
             if (currentMode === 'video' && (isVideoPlaying || isExportingVideo) && !staticVideo.paused && !staticVideo.ended) {
               videoAnimationId = requestAnimationFrame(runVideoLoop);
@@ -2447,12 +2828,21 @@
     function exportFullProtectedVideo() {
       if (!staticVideo.src || isExportingVideo) return;
       isExportingVideo = true;
+      exportCancelled = false;
       isVideoPlaying = false;
-      stopVideo();
+      staticVideo.pause();
+      if (videoAnimationId) {
+        cancelAnimationFrame(videoAnimationId);
+        videoAnimationId = null;
+      }
 
       statusDot.className = 'status-dot';
-      statusText.innerText = 'Exporting Full Video...';
+      setStatusText('Exporting Full Video...');
       updateActionBarForVideo();
+
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      exportCtx.drawImage(staticVideo, 0, 0, exportCanvas.width, exportCanvas.height);
 
       staticVideo.currentTime = 0;
       staticVideo.loop = false;
@@ -2466,7 +2856,7 @@
       }
 
       recordedVideoChunks = [];
-      const stream = canvas.captureStream(30);
+      const stream = exportCanvas.captureStream(30);
       mediaRecorder = new MediaRecorder(stream, { mimeType: selectedMime });
 
       mediaRecorder.ondataavailable = (e) => {
@@ -2474,51 +2864,105 @@
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedVideoChunks, { type: selectedMime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `ridgera-aesthetic-video-${Date.now()}.${fileExt}`;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-
+        const wasCancelled = exportCancelled;
+        exportCancelled = false;
         isExportingVideo = false;
-        statusDot.className = 'status-dot';
-        statusText.innerText = 'Video Export Complete';
-        metricsText.innerText = `Saved (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`;
+
+        if (!wasCancelled && recordedVideoChunks.length > 0) {
+          const blob = new Blob(recordedVideoChunks, { type: selectedMime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ridgera-${strategySelect.value}-video-${Date.now()}.${fileExt}`;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+          statusDot.className = 'status-dot';
+          setStatusText('Video Export Complete');
+          setMetricsText(`Saved (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`);
+        } else {
+          statusDot.className = 'status-dot standby';
+          setStatusText('Export Cancelled');
+        }
+        recordedVideoChunks = [];
         updateActionBarForVideo();
       };
 
       mediaRecorder.start();
       staticVideo.onended = () => finishVideoExport();
-      staticVideo.play().then(() => runVideoLoop()).catch(err => finishVideoExport());
+      staticVideo.play().then(() => runVideoLoop()).catch(() => finishVideoExport());
+    }
+
+    function cancelVideoExport() {
+      if (!isExportingVideo) return;
+      exportCancelled = true;
+      finishVideoExport();
     }
 
     function finishVideoExport() {
       if (!isExportingVideo) return;
       staticVideo.pause();
-      if (videoAnimationId) cancelAnimationFrame(videoAnimationId);
+      if (videoAnimationId) {
+        cancelAnimationFrame(videoAnimationId);
+        videoAnimationId = null;
+      }
       if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
     }
 
+    function triggerCanvasDownload(targetCanvas, filename) {
+      if (targetCanvas.toBlob) {
+        targetCanvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        }, 'image/png');
+      } else {
+        const url = targetCanvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      }
+    }
+
     function captureSnapshot() {
-      const url = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ridgera-aesthetic-snapshot-${Date.now()}.png`;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      if (!isCameraActive || webcamVideo.videoWidth <= 0) return;
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      exportCtx.save();
+      exportCtx.translate(exportCanvas.width, 0);
+      exportCtx.scale(-1, 1);
+      exportCtx.drawImage(webcamVideo, 0, 0, exportCanvas.width, exportCanvas.height);
+      exportCtx.restore();
+      if (latestResults) renderHandOverlay(latestResults, exportCtx, false);
+      triggerCanvasDownload(exportCanvas, `ridgera-${strategySelect.value}-snapshot-${Date.now()}.png`);
     }
 
     function downloadProtectedImage() {
-      const url = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ridgera-aesthetic-image-${Date.now()}.png`;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      if (!staticImage.src) return;
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      exportCtx.drawImage(staticImage, 0, 0, exportCanvas.width, exportCanvas.height);
+      if (latestResults) renderHandOverlay(latestResults, exportCtx, false);
+      triggerCanvasDownload(exportCanvas, `ridgera-${strategySelect.value}-image-${Date.now()}.png`);
     }
 
-    strategySelect.addEventListener('change', () => { if (currentMode === 'image') processStaticImage(); });
-    toggleWireframe.addEventListener('change', () => { if (currentMode === 'image') processStaticImage(); });
-    toggleBounds.addEventListener('change', () => { if (currentMode === 'image') processStaticImage(); });
+    strategySelect.addEventListener('change', () => {
+      overlayDirty = true;
+      if (currentMode === 'image') redrawStaticImageFromCache();
+    });
+    toggleWireframe.addEventListener('change', () => {
+      overlayDirty = true;
+      if (currentMode === 'image') redrawStaticImageFromCache();
+    });
+    toggleBounds.addEventListener('change', () => {
+      overlayDirty = true;
+      if (currentMode === 'image') redrawStaticImageFromCache();
+    });
 
     function drawStatusTag(ctx, x, y, text, color) {
       ctx.save();
@@ -2568,7 +3012,9 @@
     }
 
     function onDetectionResults(results) {
+      if (currentMode === 'webcam' && !isCameraActive) return;
       latestResults = results;
+      overlayDirty = true;
 
       const now = performance.now();
       frameRateCounter.push(now);
@@ -2576,28 +3022,30 @@
       const dur = (frameRateCounter[frameRateCounter.length - 1] - frameRateCounter[0]) / 1000;
       const fps = dur > 0 ? Math.round((frameRateCounter.length - 1) / dur) : 0;
       if (currentMode === 'webcam') {
-        metricsText.innerText = `${fps} FPS • ${canvas.width}x${canvas.height}`;
+        setMetricsText(`${fps} FPS • ${canvas.width}x${canvas.height}`);
       }
 
-      if (currentMode === 'image') {
+      if (currentMode === 'image' && staticImage.src) {
         ctx.drawImage(staticImage, 0, 0, canvas.width, canvas.height);
-        renderHandOverlay(results);
+        renderHandOverlay(results, ctx, true);
       }
     }
 
     // =======================================================================
     // 3D Hand Overlay & Enhanced Thumb Opposition
     // =======================================================================
-    function renderHandOverlay(results) {
+    function renderHandOverlay(results, targetCtx = ctx, drawOverlays = true) {
       if (!results || !results.multiHandLandmarks) return;
 
       let protectedCount = 0;
 
-      const frameW = canvas.width || 640;
-      const frameH = canvas.height || 480;
+      const frameW = targetCtx.canvas.width || 640;
+      const frameH = targetCtx.canvas.height || 480;
+      const activeStrategy = strategySelect.value;
 
       for (let i = 0; i < results.multiHandLandmarks.length; i++) {
         const lms = results.multiHandLandmarks[i];
+        if (!isPlausibleHandGeometry(lms, frameW, frameH)) continue;
         const handLabel = results.multiHandedness?.[i]?.label || 'Right';
 
         // Isotropic pixel-space 3D coordinates (MediaPipe normalizes x & z by width, y by height)
@@ -2687,18 +3135,18 @@
 
         function getPx(pt) {
           const rawX = currentMode === 'webcam' ? (1.0 - pt.x) : pt.x;
-          return [rawX * canvas.width, pt.y * canvas.height];
+          return [rawX * frameW, pt.y * frameH];
         }
 
-        // Draw Wireframe
-        if (toggleWireframe.checked) {
-          ctx.save();
-          ctx.strokeStyle = isNotStrictBackOfHand ? "rgba(56, 189, 248, 0.45)" : "rgba(239, 68, 68, 0.35)";
-          ctx.lineWidth = 1.5;
+        // Draw Wireframe (preview only)
+        if (drawOverlays && toggleWireframe.checked) {
+          targetCtx.save();
+          targetCtx.strokeStyle = isNotStrictBackOfHand ? "rgba(56, 189, 248, 0.45)" : "rgba(239, 68, 68, 0.35)";
+          targetCtx.lineWidth = 1.5;
           palmBaseBones.forEach(([i1, i2]) => {
             const [x1, y1] = getPx(lms[i1]);
             const [x2, y2] = getPx(lms[i2]);
-            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            targetCtx.beginPath(); targetCtx.moveTo(x1, y1); targetCtx.lineTo(x2, y2); targetCtx.stroke();
           });
 
           for (let fIdx = 0; fIdx < 5; fIdx++) {
@@ -2709,36 +3157,36 @@
             fingerBones[fIdx].forEach(([i1, i2]) => {
               const [x1, y1] = getPx(lms[i1]);
               const [x2, y2] = getPx(lms[i2]);
-              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-              ctx.strokeStyle = boneColor; ctx.lineWidth = boneWidth; ctx.stroke();
+              targetCtx.beginPath(); targetCtx.moveTo(x1, y1); targetCtx.lineTo(x2, y2);
+              targetCtx.strokeStyle = boneColor; targetCtx.lineWidth = boneWidth; targetCtx.stroke();
             });
           }
 
           lms.forEach((pt) => {
             const [jx, jy] = getPx(pt);
-            ctx.beginPath(); ctx.arc(jx, jy, 3.5, 0, 2 * Math.PI);
-            ctx.fillStyle = isNotStrictBackOfHand ? "#38bdf8" : "#f43f5e"; ctx.fill();
-            ctx.strokeStyle = "#090a0f"; ctx.lineWidth = 1; ctx.stroke();
+            targetCtx.beginPath(); targetCtx.arc(jx, jy, 3.5, 0, 2 * Math.PI);
+            targetCtx.fillStyle = isNotStrictBackOfHand ? "#38bdf8" : "#f43f5e"; targetCtx.fill();
+            targetCtx.strokeStyle = "#090a0f"; targetCtx.lineWidth = 1; targetCtx.stroke();
           });
 
           // Palm target disk
           const [p0x, p0y] = getPx(lms[0]);
           const [p9x, p9y] = getPx(lms[9]);
           const pcx = (p0x + p9x) / 2, pcy = (p0y + p9y) / 2;
-          ctx.beginPath(); ctx.arc(pcx, pcy, 14, 0, 2 * Math.PI);
-          ctx.strokeStyle = isNotStrictBackOfHand ? "rgba(16, 185, 129, 0.75)" : "rgba(239, 68, 68, 0.75)";
-          ctx.lineWidth = 1.5; ctx.stroke();
+          targetCtx.beginPath(); targetCtx.arc(pcx, pcy, 14, 0, 2 * Math.PI);
+          targetCtx.strokeStyle = isNotStrictBackOfHand ? "rgba(16, 185, 129, 0.75)" : "rgba(239, 68, 68, 0.75)";
+          targetCtx.lineWidth = 1.5; targetCtx.stroke();
 
-          ctx.beginPath(); ctx.arc(pcx, pcy, 3, 0, 2 * Math.PI);
-          ctx.fillStyle = isNotStrictBackOfHand ? "#10b981" : "#ef4444"; ctx.fill();
+          targetCtx.beginPath(); targetCtx.arc(pcx, pcy, 3, 0, 2 * Math.PI);
+          targetCtx.fillStyle = isNotStrictBackOfHand ? "#10b981" : "#ef4444"; targetCtx.fill();
 
           if (!isNotStrictBackOfHand) {
-            drawStatusTag(ctx, pcx, pcy - 22, "BACK OF HAND (PRINTS REJECTED)", "#ef4444");
+            drawStatusTag(targetCtx, pcx, pcy - 22, "BACK OF HAND (PRINTS REJECTED)", "#ef4444");
           }
-          ctx.restore();
+          targetCtx.restore();
         }
 
-        // Apply Inpainting & Centerer on Extended Fingers
+        // Apply Single-Pass Capsule Protection & Optional Centerer on Extended Fingers
         if (isNotStrictBackOfHand) {
           fingerPairs.forEach(([tipIdx, jointIdx], fIdx) => {
             const [tx, ty] = getPx(lms[tipIdx]);
@@ -2747,213 +3195,347 @@
             if (fingerExtensions[fIdx]) {
               const distToJoint = Math.hypot(tx - jx, ty - jy);
               const radius = Math.max(14, Math.round(distToJoint * 0.65));
+              // Distal pad capsule endpoints (matches [tip..0.75*joint] coverage in 1 single pass)
+              const padEndX = tx * 0.25 + jx * 0.75;
+              const padEndY = ty * 0.25 + jy * 0.75;
 
-              const anchors = [
-                [tx, ty],
-                [tx * 0.60 + jx * 0.40, ty * 0.60 + jy * 0.40],
-                [tx * 0.25 + jx * 0.75, ty * 0.25 + jy * 0.75]
-              ];
-
-              anchors.forEach(([ax, ay]) => {
-                renderAestheticProtection(ctx, ax, ay, radius, strategySelect.value);
-              });
+              renderFingerCapsuleProtection(targetCtx, tx, ty, padEndX, padEndY, radius, activeStrategy);
               protectedCount++;
 
-              if (toggleBounds.checked) {
-                drawGreenCenterer(ctx, tx, ty, radius);
+              if (drawOverlays && toggleBounds.checked) {
+                drawGreenCenterer(targetCtx, tx, ty, radius);
               }
-              if (toggleWireframe.checked) {
-                drawStatusTag(ctx, tx, ty - radius - 6, `${fingerNames[fIdx]}: SECURED`, "#10b981");
+              if (drawOverlays && toggleWireframe.checked) {
+                drawStatusTag(targetCtx, tx, ty - radius - 6, `${fingerNames[fIdx]}: SECURED`, "#10b981");
               }
-            } else if (toggleWireframe.checked) {
-              drawStatusTag(ctx, tx, ty - 12, `${fingerNames[fIdx]}: FOLDED`, "#ef4444");
+            } else if (drawOverlays && toggleWireframe.checked) {
+              drawStatusTag(targetCtx, tx, ty - 12, `${fingerNames[fIdx]}: FOLDED`, "#ef4444");
             }
           });
         }
       }
 
-      if (currentMode === 'webcam') {
-        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting Hands...';
-      } else if (currentMode === 'image') {
-        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'No Hands Detected';
-      } else if (currentMode === 'video') {
-        statusText.innerText = protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting in Video...';
+      if (drawOverlays && targetCtx === ctx) {
+        if (currentMode === 'webcam') {
+          setStatusText(protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting Hands...');
+        } else if (currentMode === 'image') {
+          setStatusText(protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'No Hands Detected');
+        } else if (currentMode === 'video') {
+          setStatusText(protectedCount > 0 ? `${protectedCount} Fingertips Protected` : 'Detecting in Video...');
+        }
       }
     }
 
-    // =======================================================================
-    // CAMERA-ADAPTIVE AESTHETIC DERMAL INPAINTER (THE CORE REGENERATOR)
-    // =======================================================================
-    function renderAestheticProtection(ctx, px, py, r, strategy) {
-      const pad = Math.ceil(r * 1.20);
-      let sx = Math.round(px - pad);
-      let sy = Math.round(py - pad);
-      let size = pad * 2;
+    // Deterministic spatial hash noise in [-1, 1] (zero temporal shimmer in video/webcam)
+    function spatialHashNoise(x, y, seed) {
+      const h = Math.sin(x * 12.9898 + y * 78.233 + seed * 0.137) * 43758.5453;
+      return (h - Math.floor(h)) * 2.0 - 1.0;
+    }
 
-      if (sx < 0) { size += sx; sx = 0; }
-      if (sy < 0) { size += sy; sy = 0; }
-      if (sx + size > canvas.width) size = canvas.width - sx;
-      if (sy + size > canvas.height) size = canvas.height - sy;
-      if (size <= 4) return;
+    // =======================================================================
+    // UNIFIED SINGLE-PASS FINGER CAPSULE PROTECTION ENGINE (Zero-Alloc Fast Path)
+    // Supports: 'smooth' (Natural Baby-Smooth Skin), 'aesthetic', 'disrupt', 'blur', 'pixelate'
+    // =======================================================================
+    function renderFingerCapsuleProtection(targetCtx, tx, ty, jx, jy, r, strategy) {
+      const cw = targetCtx.canvas.width;
+      const ch = targetCtx.canvas.height;
+      const pad = Math.ceil(r * 1.06);
+      const sx = Math.max(0, Math.floor(Math.min(tx, jx) - pad));
+      const sy = Math.max(0, Math.floor(Math.min(ty, jy) - pad));
+      const ex = Math.min(cw, Math.ceil(Math.max(tx, jx) + pad));
+      const ey = Math.min(ch, Math.ceil(Math.max(ty, jy) + pad));
+      const bw = ex - sx;
+      const bh = ey - sy;
+      if (bw <= 4 || bh <= 4) return;
 
-      const imgData = ctx.getImageData(sx, sy, size, size);
+      const imgData = targetCtx.getImageData(sx, sy, bw, bh);
       const data = imgData.data;
-      const copy = new Uint8ClampedArray(data);
+      const nPx = bw * bh;
+      ensureScratchBuffers(nPx);
+      const copy = _srcCopyBuf;
+      copy.set(data);
 
-      const cx = px - sx;
-      const cy = py - sy;
+      const lx0 = tx - sx, ly0 = ty - sy;
+      const lx1 = jx - sx, ly1 = jy - sy;
+      const segDx = lx1 - lx0, segDy = ly1 - ly0;
+      const segLenSq = segDx * segDx + segDy * segDy;
+      const hasSeg = segLenSq > 1e-4;
+      const invSegLenSq = hasSeg ? 1.0 / segLenSq : 0;
       const rSq = r * r;
-
+      const invR = 1.0 / r;
       const fieldIntensity = fieldSlider ? parseFloat(fieldSlider.value) : 0.80;
 
-      if (strategy === 'aesthetic') {
+      // Sample core skin color around fingertip center for edge-safe skin masking
+      let refR = 0, refG = 0, refB = 0, refCount = 0;
+      const sampleR = Math.max(2, Math.round(r * 0.28));
+      const scx = Math.round(lx0), scy = Math.round(ly0);
+      const sy0 = Math.max(0, scy - sampleR), sy1 = Math.min(bh - 1, scy + sampleR);
+      const sx0 = Math.max(0, scx - sampleR), sx1 = Math.min(bw - 1, scx + sampleR);
+      for (let y = sy0; y <= sy1; y++) {
+        for (let x = sx0; x <= sx1; x++) {
+          const idx = (y * bw + x) * 4;
+          refR += copy[idx]; refG += copy[idx + 1]; refB += copy[idx + 2];
+          refCount++;
+        }
+      }
+      if (refCount > 0) { refR /= refCount; refG /= refCount; refB /= refCount; }
+      const refY = 0.299 * refR + 0.587 * refG + 0.114 * refB;
+      const refRG = refR - refG;
+      const refBG = refB - refG;
+
+      // Build strict shadow-tolerant skin similarity mask [0..1] (branch-skip Math.sqrt outside rim)
+      for (let p = 0; p < nPx; p++) {
+        const idx = p * 4;
+        const pr = copy[idx], pg = copy[idx + 1], pb = copy[idx + 2];
+        const py = 0.299 * pr + 0.587 * pg + 0.114 * pb;
+        const dY = (py - refY) * 0.28;
+        const dRG = ((pr - pg) - refRG) * 1.40;
+        const dBG = ((pb - pg) - refBG) * 1.40;
+        const cDistSq = dY * dY + dRG * dRG + dBG * dBG;
+        if (cDistSq >= 1296.0) {
+          _skinMaskBuf[p] = 0;
+        } else if (cDistSq <= 676.0) {
+          _skinMaskBuf[p] = 1;
+        } else {
+          _skinMaskBuf[p] = (36.0 - Math.sqrt(cDistSq)) * 0.1;
+        }
+      }
+
+      if (strategy === 'smooth') {
         // -------------------------------------------------------------------
-        // 1. SENSOR FIELD EFFECT PROFILER
-        // Samples local background noise & focal softness to match camera
+        // NATURAL BABY-SMOOTH DERMAL FILTER (Skin-Only Normalized RGB Shading
+        // eliminates luminance + chroma ridge leakage while locking skin edges)
         // -------------------------------------------------------------------
-        let localGradientEnergy = 0;
-        let sampleCount = 0;
-        for (let y = 2; y < size - 2; y += 4) {
-          for (let x = 2; x < size - 2; x += 4) {
-            const dSq = (x - cx) ** 2 + (y - cy) ** 2;
-            if (dSq > rSq) { // Sample outside the inner fingerprint cushion
-              const idx = (y * size + x) * 4;
-              const rightIdx = (y * size + x + 1) * 4;
-              const diff = Math.abs(copy[idx] - copy[rightIdx]);
-              localGradientEnergy += diff;
+        const smoothR = Math.max(4, Math.round(r * 0.24));
+        const horiz = _horizRGB;
+        const horizW = _horizW;
+
+        // Pass 1: Horizontal skin-only RGB accumulation + sparse grain variance estimation
+        let hpVar = 0, hpCnt = 0;
+        for (let y = 0; y < bh; y++) {
+          let sR = 0, sG = 0, sB = 0, sW = 0;
+          const rowOff = y * bw;
+          const sampleRow = (y & 1) === 1 && y < bh - 1;
+          for (let k = -smoothR; k <= smoothR; k++) {
+            const clk = k < 0 ? 0 : (k >= bw ? bw - 1 : k);
+            const p = rowOff + clk;
+            if (_skinMaskBuf[p] > 0.15) {
+              const i4 = p * 4;
+              sR += copy[i4]; sG += copy[i4 + 1]; sB += copy[i4 + 2]; sW += 1.0;
+            }
+          }
+          for (let x = 0; x < bw; x++) {
+            const p = rowOff + x, hIdx = p * 3;
+            horiz[hIdx] = sR; horiz[hIdx + 1] = sG; horiz[hIdx + 2] = sB; horizW[p] = sW;
+            if (sampleRow && (x & 1) === 1 && x < bw - 1 && _skinMaskBuf[p] > 0.5) {
+              const i4 = p * 4;
+              const yC = 0.299 * copy[i4] + 0.587 * copy[i4 + 1] + 0.114 * copy[i4 + 2];
+              const iR2 = (p + 1) * 4;
+              const yR = 0.299 * copy[iR2] + 0.587 * copy[iR2 + 1] + 0.114 * copy[iR2 + 2];
+              hpVar += Math.abs(yC - yR);
+              hpCnt++;
+            }
+            const xL = x - smoothR < 0 ? 0 : x - smoothR;
+            const xR = x + smoothR + 1 >= bw ? bw - 1 : x + smoothR + 1;
+            const pL = rowOff + xL, pR = rowOff + xR;
+            if (_skinMaskBuf[pR] > 0.15) {
+              const iR = pR * 4; sR += copy[iR]; sG += copy[iR + 1]; sB += copy[iR + 2]; sW += 1.0;
+            }
+            if (_skinMaskBuf[pL] > 0.15) {
+              const iL = pL * 4; sR -= copy[iL]; sG -= copy[iL + 1]; sB -= copy[iL + 2]; sW -= 1.0;
+            }
+          }
+        }
+
+        const grainAmp = Math.min(3.4, Math.max(1.1, (hpCnt > 0 ? hpVar / hpCnt : 2.0) * 0.72)) * (0.6 + 0.4 * fieldIntensity);
+        const plateau = 0.72;
+        const plateauRSq = (plateau * r) * (plateau * r);
+        const invFeatherSpan = 1.0 / (1.0 - plateau);
+
+        // Pass 2: Vertical accumulation + LUT micro-pore reconstruction inside plateau capsule
+        for (let x = 0; x < bw; x++) {
+          let sR = 0, sG = 0, sB = 0, sW = 0;
+          for (let k = -smoothR; k <= smoothR; k++) {
+            const clk = k < 0 ? 0 : (k >= bh ? bh - 1 : k);
+            const p = clk * bw + x, hIdx = p * 3;
+            sR += horiz[hIdx]; sG += horiz[hIdx + 1]; sB += horiz[hIdx + 2]; sW += horizW[p];
+          }
+          const gyBase = sy & 63;
+          const gx = (sx + x) & 63;
+          for (let y = 0; y < bh; y++) {
+            const bR = sW > 0.5 ? sR / sW : 0;
+            const bG = sW > 0.5 ? sG / sW : 0;
+            const bB = sW > 0.5 ? sB / sW : 0;
+            const yT = y - smoothR < 0 ? 0 : y - smoothR;
+            const yB = y + smoothR + 1 >= bh ? bh - 1 : y + smoothR + 1;
+            const pT = yT * bw + x, pB = yB * bw + x;
+            sR += horiz[pB * 3] - horiz[pT * 3];
+            sG += horiz[pB * 3 + 1] - horiz[pT * 3 + 1];
+            sB += horiz[pB * 3 + 2] - horiz[pT * 3 + 2];
+            sW += horizW[pB] - horizW[pT];
+
+            let tSeg = hasSeg ? ((x - lx0) * segDx + (y - ly0) * segDy) * invSegLenSq : 0;
+            if (tSeg < 0) tSeg = 0; else if (tSeg > 1) tSeg = 1;
+            const dx = x - (lx0 + tSeg * segDx);
+            const dy = y - (ly0 + tSeg * segDy);
+            const pxDistSq = dx * dx + dy * dy;
+            if (pxDistSq >= rSq) continue;
+
+            const p = y * bw + x;
+            const skinAlpha = _skinMaskBuf[p];
+            if (skinAlpha <= 0.01 || sW <= 0.5) continue;
+
+            const feather = pxDistSq <= plateauRSq
+              ? 1.0
+              : 0.5 * (1.0 + Math.cos(Math.PI * ((Math.sqrt(pxDistSq) * invR - plateau) * invFeatherSpan)));
+            const alpha = feather * skinAlpha;
+            const grain = _grainLUT[(((gyBase + y) & 63) << 6) | gx] * grainAmp;
+
+            const dIdx = p * 4;
+            if (alpha >= 0.999) {
+              data[dIdx] = Math.max(0, Math.min(255, (bR + grain + 0.5) | 0));
+              data[dIdx + 1] = Math.max(0, Math.min(255, (bG + grain + 0.5) | 0));
+              data[dIdx + 2] = Math.max(0, Math.min(255, (bB + grain + 0.5) | 0));
+            } else {
+              const invA = 1.0 - alpha;
+              data[dIdx] = Math.max(0, Math.min(255, Math.round(invA * copy[dIdx] + alpha * (bR + grain))));
+              data[dIdx + 1] = Math.max(0, Math.min(255, Math.round(invA * copy[dIdx + 1] + alpha * (bG + grain))));
+              data[dIdx + 2] = Math.max(0, Math.min(255, Math.round(invA * copy[dIdx + 2] + alpha * (bB + grain))));
+            }
+          }
+        }
+      } else if (strategy === 'aesthetic') {
+        let localGradientEnergy = 0, sampleCount = 0;
+        for (let y = 2; y < bh - 2; y += 4) {
+          for (let x = 2; x < bw - 2; x += 4) {
+            const p = y * bw + x;
+            if (_skinMaskBuf[p] > 0.5) {
+              const idx = p * 4;
+              localGradientEnergy += Math.abs(copy[idx] - copy[idx + 4]);
               sampleCount++;
             }
           }
         }
         const cameraSharpness = sampleCount > 0 ? (localGradientEnergy / sampleCount) : 4.0;
+        const ridgeAmplitude = Math.min(11.0, Math.max(2.5, cameraSharpness * 0.75)) * fieldIntensity;
+        const ditherNoise = Math.min(3.5, cameraSharpness * 0.30);
 
-        // Dynamic ridge wave amplitude: scales gracefully with camera resolution
-        // (Prevents the "4K sticker on 1080p webcam" clash)
-        const ridgeAmplitude = Math.min(14.0, Math.max(3.5, cameraSharpness * 0.95)) * fieldIntensity;
-        const ditherNoise = Math.min(4.0, cameraSharpness * 0.35);
-
-        // -------------------------------------------------------------------
-        // 2. EDGE-PRESERVING DERMAL SMOOTHING (Preserves skin tone & lighting)
-        // -------------------------------------------------------------------
         const smoothR = Math.max(3, Math.round(r * 0.18));
-        const win = smoothR * 2 + 1;
-
-        // Fast horizontal bilateral-approximated skin box pass
-        const horiz = new Float32Array(size * size * 3);
-        for (let y = 0; y < size; y++) {
-          let sR = 0, sG = 0, sB = 0;
+        const horiz = _horizRGB;
+        const horizW = _horizW;
+        for (let y = 0; y < bh; y++) {
+          let sR = 0, sG = 0, sB = 0, sW = 0;
+          const rowOff = y * bw;
           for (let k = -smoothR; k <= smoothR; k++) {
-            const clk = Math.max(0, Math.min(size - 1, k));
-            const idx = (y * size + clk) * 4;
-            sR += copy[idx]; sG += copy[idx + 1]; sB += copy[idx + 2];
+            const clk = k < 0 ? 0 : (k >= bw ? bw - 1 : k);
+            const p = rowOff + clk;
+            if (_skinMaskBuf[p] > 0.15) {
+              const i4 = p * 4;
+              sR += copy[i4]; sG += copy[i4 + 1]; sB += copy[i4 + 2]; sW += 1;
+            }
           }
-          for (let x = 0; x < size; x++) {
-            const hIdx = (y * size + x) * 3;
-            horiz[hIdx] = sR / win; horiz[hIdx + 1] = sG / win; horiz[hIdx + 2] = sB / win;
-            const xL = Math.max(0, x - smoothR);
-            const xR = Math.min(size - 1, x + smoothR + 1);
-            const iL = (y * size + xL) * 4;
-            const iR = (y * size + xR) * 4;
-            sR += copy[iR] - copy[iL]; sG += copy[iR + 1] - copy[iL + 1]; sB += copy[iR + 2] - copy[iL + 2];
+          for (let x = 0; x < bw; x++) {
+            const p = rowOff + x, hIdx = p * 3;
+            horiz[hIdx] = sR; horiz[hIdx + 1] = sG; horiz[hIdx + 2] = sB; horizW[p] = sW;
+            const xL = x - smoothR < 0 ? 0 : x - smoothR;
+            const xR = x + smoothR + 1 >= bw ? bw - 1 : x + smoothR + 1;
+            const pL = rowOff + xL, pR = rowOff + xR;
+            if (_skinMaskBuf[pR] > 0.15) {
+              const iR = pR * 4; sR += copy[iR]; sG += copy[iR + 1]; sB += copy[iR + 2]; sW += 1;
+            }
+            if (_skinMaskBuf[pL] > 0.15) {
+              const iL = pL * 4; sR -= copy[iL]; sG -= copy[iL + 1]; sB -= copy[iL + 2]; sW -= 1;
+            }
           }
         }
 
-        // -------------------------------------------------------------------
-        // 3. SUBTLE POLYU-INSPIRED RIDGE WHORL SYNTHESIS
-        // Generates natural anatomical whorls with randomized minutiae phase
-        // -------------------------------------------------------------------
-        const ridgeFreq = 0.22; // Natural human ridge spatial frequency
-
-        for (let x = 0; x < size; x++) {
-          let sR = 0, sG = 0, sB = 0;
+        const ridgeFreq = 0.22;
+        for (let x = 0; x < bw; x++) {
+          let sR = 0, sG = 0, sB = 0, sW = 0;
           for (let k = -smoothR; k <= smoothR; k++) {
-            const clk = Math.max(0, Math.min(size - 1, k));
-            const idx = (clk * size + x) * 3;
-            sR += horiz[idx]; sG += horiz[idx + 1]; sB += horiz[idx + 2];
+            const clk = k < 0 ? 0 : (k >= bh ? bh - 1 : k);
+            const p = clk * bw + x, hIdx = p * 3;
+            sR += horiz[hIdx]; sG += horiz[hIdx + 1]; sB += horiz[hIdx + 2]; sW += horizW[p];
           }
-          for (let y = 0; y < size; y++) {
-            const bR = sR / win;
-            const bG = sG / win;
-            const bB = sB / win;
-            const yT = Math.max(0, y - smoothR);
-            const yB = Math.min(size - 1, y + smoothR + 1);
-            const iT = (yT * size + x) * 3;
-            const iB = (yB * size + x) * 3;
-            sR += horiz[iB] - horiz[iT]; sG += horiz[iB + 1] - horiz[iT + 1]; sB += horiz[iB + 2] - horiz[iT + 2];
+          for (let y = 0; y < bh; y++) {
+            const bR = sW > 0.5 ? sR / sW : 0;
+            const bG = sW > 0.5 ? sG / sW : 0;
+            const bB = sW > 0.5 ? sB / sW : 0;
+            const yT = y - smoothR < 0 ? 0 : y - smoothR;
+            const yB = y + smoothR + 1 >= bh ? bh - 1 : y + smoothR + 1;
+            const pT = yT * bw + x, pB = yB * bw + x;
+            sR += horiz[pB * 3] - horiz[pT * 3];
+            sG += horiz[pB * 3 + 1] - horiz[pT * 3 + 1];
+            sB += horiz[pB * 3 + 2] - horiz[pT * 3 + 2];
+            sW += horizW[pB] - horizW[pT];
 
-            const dx = x - cx;
-            const dy = y - cy;
-            const dSq = dx * dx + dy * dy;
-            if (dSq >= rSq) continue;
+            let tSeg = segLenSq > 1e-4 ? ((x - lx0) * segDx + (y - ly0) * segDy) / segLenSq : 0;
+            if (tSeg < 0) tSeg = 0; else if (tSeg > 1) tSeg = 1;
+            const pxDistSq = (x - (lx0 + tSeg * segDx)) ** 2 + (y - (ly0 + tSeg * segDy)) ** 2;
+            if (pxDistSq >= rSq) continue;
 
-            const dist = Math.sqrt(dSq);
+            const p = y * bw + x;
+            const skinAlpha = _skinMaskBuf[p];
+            if (skinAlpha <= 0.01 || sW <= 0.5) continue;
+
+            const dist = Math.sqrt(pxDistSq);
             const distRatio = dist / r;
-
-            // C1 smooth quartic falloff: 1.0 at center, 0.0 at perimeter (0 boundary warp)
-            const alpha = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
-
-            // Subtle synthetic dermal whorl (PolyU curvature model)
+            const alpha = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2) * skinAlpha;
             const whorlPattern = Math.sin(2 * Math.PI * ridgeFreq * dist + sessionRidgeSeed) *
-              Math.cos(0.05 * (dx + dy));
-
-            // Camera sensor noise dither (prevents the patch looking suspiciously clean)
-            const microDither = (Math.random() - 0.5) * ditherNoise;
+              Math.cos(0.05 * ((x - lx0) + (y - ly0)));
+            const microDither = spatialHashNoise(sx + x, sy + y, sessionRidgeSeed) * ditherNoise * 0.5;
             const ridgeDelta = (whorlPattern * ridgeAmplitude) + microDither;
 
-            // Composite: dermal smooth tone + camera-matched synthetic whorl lines
-            const dIdx = (y * size + x) * 4;
-            const targetR = Math.round(bR + ridgeDelta);
-            const targetG = Math.round(bG + ridgeDelta);
-            const targetB = Math.round(bB + ridgeDelta);
-
-            data[dIdx] = Math.round((1.0 - alpha) * copy[dIdx] + alpha * targetR);
-            data[dIdx + 1] = Math.round((1.0 - alpha) * copy[dIdx + 1] + alpha * targetG);
-            data[dIdx + 2] = Math.round((1.0 - alpha) * copy[dIdx + 2] + alpha * targetB);
+            const dIdx = p * 4;
+            data[dIdx] = Math.max(0, Math.min(255, Math.round((1.0 - alpha) * copy[dIdx] + alpha * (bR + ridgeDelta))));
+            data[dIdx + 1] = Math.max(0, Math.min(255, Math.round((1.0 - alpha) * copy[dIdx + 1] + alpha * (bG + ridgeDelta))));
+            data[dIdx + 2] = Math.max(0, Math.min(255, Math.round((1.0 - alpha) * copy[dIdx + 2] + alpha * (bB + ridgeDelta))));
           }
         }
       } else if (strategy === 'blur') {
-        // Standard Gaussian low-pass
         const blurR = Math.max(6, Math.round(r * 0.28));
         const win = blurR * 2 + 1;
-        const horiz = new Float32Array(size * size * 3);
-        for (let y = 0; y < size; y++) {
+        const horiz = _horizRGB;
+        for (let y = 0; y < bh; y++) {
           let sR = 0, sG = 0, sB = 0;
           for (let k = -blurR; k <= blurR; k++) {
-            const clk = Math.max(0, Math.min(size - 1, k));
-            const idx = (y * size + clk) * 4;
+            const clk = k < 0 ? 0 : (k >= bw ? bw - 1 : k);
+            const idx = (y * bw + clk) * 4;
             sR += copy[idx]; sG += copy[idx + 1]; sB += copy[idx + 2];
           }
-          for (let x = 0; x < size; x++) {
-            const hIdx = (y * size + x) * 3;
+          for (let x = 0; x < bw; x++) {
+            const hIdx = (y * bw + x) * 3;
             horiz[hIdx] = sR / win; horiz[hIdx + 1] = sG / win; horiz[hIdx + 2] = sB / win;
-            const xL = Math.max(0, x - blurR);
-            const xR = Math.min(size - 1, x + blurR + 1);
-            sR += copy[(y * size + xR) * 4] - copy[(y * size + xL) * 4];
-            sG += copy[(y * size + xR) * 4 + 1] - copy[(y * size + xL) * 4 + 1];
-            sB += copy[(y * size + xR) * 4 + 2] - copy[(y * size + xL) * 4 + 2];
+            const xL = x - blurR < 0 ? 0 : x - blurR;
+            const xR = x + blurR + 1 >= bw ? bw - 1 : x + blurR + 1;
+            sR += copy[(y * bw + xR) * 4] - copy[(y * bw + xL) * 4];
+            sG += copy[(y * bw + xR) * 4 + 1] - copy[(y * bw + xL) * 4 + 1];
+            sB += copy[(y * bw + xR) * 4 + 2] - copy[(y * bw + xL) * 4 + 2];
           }
         }
-        for (let x = 0; x < size; x++) {
+        for (let x = 0; x < bw; x++) {
           let sR = 0, sG = 0, sB = 0;
           for (let k = -blurR; k <= blurR; k++) {
-            const clk = Math.max(0, Math.min(size - 1, k));
-            sR += horiz[(clk * size + x) * 3]; sG += horiz[(clk * size + x) * 3 + 1]; sB += horiz[(clk * size + x) * 3 + 2];
+            const clk = k < 0 ? 0 : (k >= bh ? bh - 1 : k);
+            const hIdx = (clk * bw + x) * 3;
+            sR += horiz[hIdx]; sG += horiz[hIdx + 1]; sB += horiz[hIdx + 2];
           }
-          for (let y = 0; y < size; y++) {
+          for (let y = 0; y < bh; y++) {
             const bR = sR / win, bG = sG / win, bB = sB / win;
-            const yT = Math.max(0, y - blurR);
-            const yB = Math.min(size - 1, y + blurR + 1);
-            sR += horiz[(yB * size + x) * 3] - horiz[(yT * size + x) * 3];
-            sG += horiz[(yB * size + x) * 3 + 1] - horiz[(yT * size + x) * 3 + 1];
-            sB += horiz[(yB * size + x) * 3 + 2] - horiz[(yT * size + x) * 3 + 2];
+            const yT = y - blurR < 0 ? 0 : y - blurR;
+            const yB = y + blurR + 1 >= bh ? bh - 1 : y + blurR + 1;
+            sR += horiz[(yB * bw + x) * 3] - horiz[(yT * bw + x) * 3];
+            sG += horiz[(yB * bw + x) * 3 + 1] - horiz[(yT * bw + x) * 3 + 1];
+            sB += horiz[(yB * bw + x) * 3 + 2] - horiz[(yT * bw + x) * 3 + 2];
 
-            const dx = x - cx, dy = y - cy;
-            const dSq = dx * dx + dy * dy;
+            let tSeg = segLenSq > 1e-4 ? ((x - lx0) * segDx + (y - ly0) * segDy) / segLenSq : 0;
+            if (tSeg < 0) tSeg = 0; else if (tSeg > 1) tSeg = 1;
+            const dSq = (x - (lx0 + tSeg * segDx)) ** 2 + (y - (ly0 + tSeg * segDy)) ** 2;
             if (dSq >= rSq) continue;
 
             const distRatio = Math.sqrt(dSq) / r;
             const alpha = Math.pow(Math.max(0.0, 1.0 - distRatio * distRatio), 2);
-            const dIdx = (y * size + x) * 4;
+            const dIdx = (y * bw + x) * 4;
             data[dIdx] = Math.round((1.0 - alpha) * copy[dIdx] + alpha * bR);
             data[dIdx + 1] = Math.round((1.0 - alpha) * copy[dIdx + 1] + alpha * bG);
             data[dIdx + 2] = Math.round((1.0 - alpha) * copy[dIdx + 2] + alpha * bB);
@@ -2961,35 +3543,37 @@
         }
       } else if (strategy === 'pixelate') {
         const blockSize = Math.max(4, Math.round(r * 0.45));
-        for (let by = 0; by < size; by += blockSize) {
-          for (let bx = 0; bx < size; bx += blockSize) {
+        for (let by = 0; by < bh; by += blockSize) {
+          for (let bx = 0; bx < bw; bx += blockSize) {
             const centerX = bx + Math.floor(blockSize / 2);
             const centerY = by + Math.floor(blockSize / 2);
-            if ((centerX - cx) ** 2 + (centerY - cy) ** 2 >= rSq) continue;
-
-            const sampleIdx = (Math.min(size - 1, centerY) * size + Math.min(size - 1, centerX)) * 4;
+            const sampleIdx = (Math.min(bh - 1, centerY) * bw + Math.min(bw - 1, centerX)) * 4;
             const pr = copy[sampleIdx], pg = copy[sampleIdx + 1], pb = copy[sampleIdx + 2];
 
-            for (let pyBlock = by; pyBlock < Math.min(size, by + blockSize); pyBlock++) {
-              for (let pxBlock = bx; pxBlock < Math.min(size, bx + blockSize); pxBlock++) {
-                const dIdx = (pyBlock * size + pxBlock) * 4;
+            for (let pyBlock = by; pyBlock < Math.min(bh, by + blockSize); pyBlock++) {
+              for (let pxBlock = bx; pxBlock < Math.min(bw, bx + blockSize); pxBlock++) {
+                let tSeg = segLenSq > 1e-4 ? ((pxBlock - lx0) * segDx + (pyBlock - ly0) * segDy) / segLenSq : 0;
+                if (tSeg < 0) tSeg = 0; else if (tSeg > 1) tSeg = 1;
+                const dSq = (pxBlock - (lx0 + tSeg * segDx)) ** 2 + (pyBlock - (ly0 + tSeg * segDy)) ** 2;
+                if (dSq >= rSq) continue;
+                const dIdx = (pyBlock * bw + pxBlock) * 4;
                 data[dIdx] = pr; data[dIdx + 1] = pg; data[dIdx + 2] = pb;
               }
             }
           }
         }
       } else {
-        // Disruption
-        const rCore = r * 0.72;
+        // Sub-Pixel Disruption inside capsule core
+        const rCore = r * 0.78;
         const rCoreSq = rCore * rCore;
         const freq = 0.24;
-        const intensity = fieldSlider ? parseFloat(fieldSlider.value) : 0.85;
+        const intensity = fieldIntensity;
 
-        for (let y = 0; y < size; y++) {
-          const dy = y - cy;
-          for (let x = 0; x < size; x++) {
-            const dx = x - cx;
-            const distSq = dx * dx + dy * dy;
+        for (let y = 0; y < bh; y++) {
+          for (let x = 0; x < bw; x++) {
+            let tSeg = segLenSq > 1e-4 ? ((x - lx0) * segDx + (y - ly0) * segDy) / segLenSq : 0;
+            if (tSeg < 0) tSeg = 0; else if (tSeg > 1) tSeg = 1;
+            const distSq = (x - (lx0 + tSeg * segDx)) ** 2 + (y - (ly0 + tSeg * segDy)) ** 2;
             if (distSq >= rCoreSq) continue;
 
             const distRatio = Math.sqrt(distSq) / rCore;
@@ -2998,26 +3582,34 @@
             const dY = intensity * weight * (0.70 * Math.cos(2 * Math.PI * freq * x + 0.65) + 0.30 * Math.sin(2 * Math.PI * freq * 1.5 * y + 0.35));
 
             const fx = x + dX, fy = y + dY;
-            const x0 = Math.max(0, Math.min(size - 1, Math.floor(fx)));
-            const y0 = Math.max(0, Math.min(size - 1, Math.floor(fy)));
-            const x1 = Math.max(0, Math.min(size - 1, x0 + 1));
-            const y1 = Math.max(0, Math.min(size - 1, y0 + 1));
+            const x0 = Math.max(0, Math.min(bw - 1, Math.floor(fx)));
+            const y0 = Math.max(0, Math.min(bh - 1, Math.floor(fy)));
+            const x1 = Math.max(0, Math.min(bw - 1, x0 + 1));
+            const y1 = Math.max(0, Math.min(bh - 1, y0 + 1));
 
             const wx1 = fx - x0, wx0 = 1.0 - wx1;
             const wy1 = fy - y0, wy0 = 1.0 - wy1;
 
-            const dstIdx = (y * size + x) * 4;
-            data[dstIdx] = Math.round(wx0 * wy0 * copy[(y0 * size + x0) * 4] + wx1 * wy0 * copy[(y0 * size + x1) * 4] + wx0 * wy1 * copy[(y1 * size + x0) * 4] + wx1 * wy1 * copy[(y1 * size + x1) * 4]);
-            data[dstIdx + 1] = Math.round(wx0 * wy0 * copy[(y0 * size + x0) * 4 + 1] + wx1 * wy0 * copy[(y0 * size + x1) * 4 + 1] + wx0 * wy1 * copy[(y1 * size + x0) * 4 + 1] + wx1 * wy1 * copy[(y1 * size + x1) * 4 + 1]);
-            data[dstIdx + 2] = Math.round(wx0 * wy0 * copy[(y0 * size + x0) * 4 + 2] + wx1 * wy0 * copy[(y0 * size + x1) * 4 + 2] + wx0 * wy1 * copy[(y1 * size + x0) * 4 + 2] + wx1 * wy1 * copy[(y1 * size + x1) * 4 + 2]);
+            const dstIdx = (y * bw + x) * 4;
+            data[dstIdx] = Math.round(wx0 * wy0 * copy[(y0 * bw + x0) * 4] + wx1 * wy0 * copy[(y0 * bw + x1) * 4] + wx0 * wy1 * copy[(y1 * bw + x0) * 4] + wx1 * wy1 * copy[(y1 * bw + x1) * 4]);
+            data[dstIdx + 1] = Math.round(wx0 * wy0 * copy[(y0 * bw + x0) * 4 + 1] + wx1 * wy0 * copy[(y0 * bw + x1) * 4 + 1] + wx0 * wy1 * copy[(y1 * bw + x0) * 4 + 1] + wx1 * wy1 * copy[(y1 * bw + x1) * 4 + 1]);
+            data[dstIdx + 2] = Math.round(wx0 * wy0 * copy[(y0 * bw + x0) * 4 + 2] + wx1 * wy0 * copy[(y0 * bw + x1) * 4 + 2] + wx0 * wy1 * copy[(y1 * bw + x0) * 4 + 2] + wx1 * wy1 * copy[(y1 * bw + x1) * 4 + 2]);
           }
         }
       }
 
-      ctx.putImageData(imgData, sx, sy);
+      targetCtx.putImageData(imgData, sx, sy);
     }
 
-    startCamera();
+    // Release active media streams & object URLs on unload without touching hardware on startup
+    window.addEventListener('pagehide', () => {
+      stopCamera();
+      stopVideo();
+      if (activeImageUrl) { URL.revokeObjectURL(activeImageUrl); activeImageUrl = null; }
+      if (activeVideoUrl) { URL.revokeObjectURL(activeVideoUrl); activeVideoUrl = null; }
+    });
+
+    setWebcamStandbyUI();
     initDetector();
   </script>
 </body>
